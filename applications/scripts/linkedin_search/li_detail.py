@@ -5,7 +5,7 @@ from urllib.parse import unquote
 import requests
 
 HERE = os.path.dirname(__file__)
-FT = os.environ.get("FT_TRACK_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "full time applications"))
+FT = r"C:\Users\houer\Desktop\Job Application AI\applications\full time applications"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 
 def norm(s):
@@ -22,7 +22,7 @@ for f in glob.glob(os.path.join(FT, "*.md")):
 
 cards = json.load(open(os.path.join(HERE, "cards.json"), encoding="utf-8"))
 
-KW = re.compile(r"data|daten|analyt|\bai\b|\bki\b|k\.i\.|machine learning|\bml\b|mlops|llm|genai|generative|intelligence|\bbi\b|power bi|scien|statist|quant|reporting|nlp|computer vision|deep learning|künstliche|kuenstliche|artificial|databricks|snowflake|tableau|controlling analyst|insight", re.I)
+KW = re.compile(r"data|daten|analyt|analys|\bai\b|\bki\b|k\.i\.|machine learning|\bml\b|mlops|llm|genai|generative|intelligence|\bbi\b|power bi|scien|statist|quant|reporting|nlp|computer vision|deep learning|künstliche|kuenstliche|artificial|databricks|snowflake|tableau|controlling analyst|insight", re.I)
 BAD_TITLE = re.compile(r"senior|\bsr\.?\b|lead|principal|head of|\bhead\b|staff|director|direktor|leiter|leitung|teamlead|architect|architekt|werkstudent|working student|praktik|intern\b|internship|thesis|abschlussarbeit|masterarbeit|bachelorarbeit|studentische|student|ausbildung|azubi|duales studium|dual student|phd|doktorand|postdoc|professor|minijob|aushilfe|freelance|freiberuf|expert\b|experte|manager(?!.*junior)|vp\b|chief|consultant.*senior|mid-level|mid level|\bmid\b|erfahren", re.I)
 SPAM_CO = re.compile(r"alignerr|rex\.zone|randstad|michael page|hapeko|vesterling|instaffo|ai futures|ka resources|haystack|jobgether|talentspring|workwise|innodata|ai training|outlier|dataannotation|mercor|crossing hurdles|turing|braintrust|toptal|hays|gulp|amadeus fire|robert half|wallis|stellenwerk|joblift|jobot|pertemps|experteer|personal ?total|adecco|manpower|orizon|dis ag|akkodis|brunel|ferchau|bertrandt", re.I)
 JUNIOR_T = re.compile(r"junior|\bjr\b|graduate|trainee|entry|einsteiger|absolvent|young professional|career start|berufsstart|associate|traineeship|nachwuchs|einstieg", re.I)

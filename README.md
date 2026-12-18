@@ -11,29 +11,37 @@ are plain Markdown, so you can change them for another field or country.
 
 ## What It Does
 
-- **Searches** LinkedIn, Indeed, StepStone, Xing, and company career pages for new postings in a chosen time window.
-  It filters out senior roles, unwanted language requirements, staffing-agency spam, and duplicates.
+- **Searches** the four main German job boards on every pass: LinkedIn, StepStone, Indeed and Xing. Pages that block
+  plain HTTP are opened in the Playwright browser, plus company career pages as an extra. Each pass filters out
+  senior roles, staffing-agency spam, video-interview and personality-test processes, and duplicates. It ends with a
+  per-board count.
 - **Tracks** every listing in Markdown, in two separate tracks (working student and full-time). Each listing moves
-  through *to apply*, *applied*, *need verification*, *manual application required*, or *needs manual email*.
+  through *to apply*, *applied*, *need verification*, *skipped*, *manual application required*, or
+  *needs manual email*. Every row carries the date it was found.
 - **Applies** in a real browser. It logs in or creates ATS accounts, fills the forms, uploads the CV and documents,
   writes a cover letter for each role (LaTeX to PDF), gets email OTP codes through the Gmail MCP, and records the
-  result.
+  result right away.
+- **Sends email applications.** When a posting asks for applications by email, `send_email.py` sends the cover letter
+  and documents as attachments over Gmail SMTP.
 - **Runs in parallel.** `batch-apply.sh` starts several headless or visible `claude -p` workers, each with its own
-  browser profile, and merges their results into the trackers as each one finishes.
-- **Learns from failures.** Applications that get stuck are parked with a reason. A triage prompt reviews them, turns
-  repeated problems into new rules in the agent instructions, and puts fixable jobs back in the queue.
+  browser profile. It merges each worker's result into the trackers as soon as that worker finishes, and it has
+  timeouts and usage-limit detection.
+- **Learns from failures.** Applications that get stuck are first retried in Playwright and then parked with a short
+  reason. A triage prompt reviews them, turns repeated problems into new rules in the agent instructions, and puts
+  fixable jobs back in the queue.
 
 ## How It Works
 
 ```mermaid
 flowchart LR
-    A[Search prompt] -->|LinkedIn / Indeed / StepStone / Xing| B[positions.md]
+    A[Search prompt] -->|LinkedIn / StepStone / Indeed / Xing| B[positions.md]
     B --> C{batch-apply.sh}
-    C -->|worker 1..N<br/>own browser each| D[Company ATS<br/>Workday, Greenhouse, Ashby, ...]
+    C -->|worker 1..N<br/>own browser each| D[Company ATS<br/>Workday, SuccessFactors, Personio, ...]
     D -->|APPLIED| E[applied.md]
     D -->|VERIFY| F[Need Verification]
     D -->|EMAIL| G[needs_manual_email.md]
     D -->|DEAD| H[removed]
+    G -->|send_email.py| E
     F -->|triage prompt| B
     F -->|new rule| I[JOB_APPLICATION_AGENT.md]
 ```
@@ -42,37 +50,62 @@ The agent's behavior is defined in three files:
 
 | File | Role |
 |------|------|
-| [`profile/candidate.md`](profile/candidate.example.md) | Who you are: contact details, ATS credentials, education, work authorization, standing answers to screening questions |
-| [`applications/JOB_APPLICATION_AGENT.md`](applications/JOB_APPLICATION_AGENT.md) | How to work: search methods for each job board, the apply workflow, an ATS playbook (Workday, Greenhouse, Ashby, SuccessFactors, iCIMS, ...), honesty rules, writing style |
+| [`profile/candidate.md`](profile/candidate.example.md) | Who you are: contact details, ATS credentials, education, work authorization, standing answers to screening questions, documents |
+| [`applications/JOB_APPLICATION_AGENT.md`](applications/JOB_APPLICATION_AGENT.md) | How to work: search methods for each job board, the apply workflow, an ATS playbook (Workday, SuccessFactors, Greenhouse, Personio, softgarden, iCIMS, ...), honesty rules, writing style |
 | [`applications/USAGE.md`](applications/USAGE.md) | What to run: copy-paste prompts and script commands |
+
+## Personal Data Stays Local
+
+Everything that identifies you is **gitignored**: your profile, CV source, trackers, notes, cover letters, documents,
+secrets and agent memory. Each of these has a **tracked template** next to it, and `setup.sh` creates the missing
+ones:
+
+| Your file (gitignored) | Template (tracked) |
+|------------------------|--------------------|
+| `profile/candidate.md` | `profile/candidate.example.md` |
+| `CLAUDE.local.md` | `CLAUDE.local.example.md` |
+| `resume/cv_4.tex` | `resume/cv_example.tex` |
+| `applications/<track>/positions.md`, `applied.md`, `needs_manual_email.md` | `*.template.md` in the same folder |
+| `applications/notes.md` | `applications/notes.template.md` |
+| `applications/answers/application_answers.md` | `applications/answers/application_answers.template.md` |
+| `applications/cover_letters/candidate_header.tex` | `applications/cover_letters/candidate_header.example.tex` |
+| `secrets/secrets.json` | `secrets/secrets.example.json` |
+
+Tracked files never hold personal values. They point at the gitignored ones instead, for example "the standard ATS
+password from `profile/candidate.md`".
 
 ## Repository Structure
 
 ```
 .
+├── CLAUDE.md                        # Agent orientation (personal notes go in CLAUDE.local.md)
 ├── profile/
 │   └── candidate.example.md         # Copy to candidate.md (gitignored) and fill in
 ├── resume/
-│   ├── cv_4.tex                     # CV source (example: the author's own CV)
+│   ├── cv_example.tex               # Example CV (the author's); copy to cv_4.tex
 │   ├── resume.cls                   # LaTeX class
-│   └── build.sh                     # Builds the CV + a hyperlink-free copy for strict ATS scanners
+│   └── build.sh                     # Builds the CV PDF
+├── secrets/
+│   ├── get-secret.ps1               # Reads one DPAPI-encrypted secret (Windows)
+│   ├── set-secret.ps1               # Adds/replaces one secret
+│   └── secrets.example.json         # Empty store; copy to secrets.json
 └── applications/
-    ├── USAGE.md                     # Prompts and commands
+    ├── USAGE.md                     # Prompts and commands (start here)
     ├── JOB_APPLICATION_AGENT.md     # Agent instructions
     ├── working student applications/
-    │   ├── positions.md             # To apply + parked sections
-    │   ├── applied.md               # Submitted applications
-    │   └── needs_manual_email.md    # Email-only applications
+    │   └── *.template.md            # positions / applied / needs_manual_email
     ├── full time applications/      # Same structure, FT-prefixed IDs
-    ├── notes.md                     # Company notes and search-pass write-ups
-    ├── answers/                     # Reusable answers
-    ├── cover_letters/               # LaTeX template + build script
-    ├── documents/                   # Your upload copies (gitignored)
+    ├── notes.template.md            # Company notes and search-pass write-ups
+    ├── answers/                     # Reusable answers (template)
+    ├── cover_letters/               # LaTeX template, header example, build script
+    ├── documents/                   # Your upload copies (gitignored, see README)
     ├── reports/                     # Triage reports (gitignored)
     └── scripts/
+        ├── setup.sh                 # Creates your personal files from the templates
         ├── batch-apply.sh           # Parallel application orchestrator
         ├── check-listings.sh        # Removes dead listings
         ├── update-counters.sh       # Refreshes tracker counts
+        ├── send_email.py            # Email applications with attachments (Gmail SMTP)
         └── linkedin_search/         # Fast LinkedIn guest-API search helpers
 ```
 
@@ -86,72 +119,71 @@ The agent's behavior is defined in three files:
 - A LaTeX distribution with `pdflatex` (TeX Live, MacTeX, or MiKTeX)
 - Bash (Git Bash on Windows)
 - Optional: the Gmail connector in Claude, so the agent can read verification codes
+- Optional: a Gmail App Password, for sending email applications with `send_email.py`
 
 ### Setup
 
-1. **Clone the repo**
+1. **Clone the repo and add the Playwright MCP server**
 
    ```bash
    git clone https://github.com/houcem24/job-application-agent.git
    cd job-application-agent
-   ```
-
-2. **Add the Playwright MCP server to Claude Code**
-
-   ```bash
    claude mcp add playwright -- npx @playwright/mcp@latest
    ```
 
-3. **Fill in your profile**
+2. **Create your personal files from the templates**
 
    ```bash
-   cp profile/candidate.example.md profile/candidate.md
+   bash applications/scripts/setup.sh
    ```
 
-   Edit `profile/candidate.md`. Use a password only for job portals. The file is gitignored.
+3. **Fill them in**
+   - `profile/candidate.md`: contact details, ATS password (use one only for job portals), work authorization,
+     standing answers, documents.
+   - `resume/cv_4.tex`: your CV (the copy is the author's, as an example). Build it with `./resume/build.sh` and put
+     the PDF in `applications/documents/` under the names in [its README](applications/documents/README.md).
+   - `applications/cover_letters/candidate_header.tex`: the header for your cover letters.
+   - `CLAUDE.local.md`: short facts and preferences every session should know.
 
-4. **Add your CV.** Replace `resume/cv_4.tex` with your own (the one included is an example), then build it:
+4. **Secrets (optional, Windows).** To send email applications, store a Gmail App Password:
 
-   ```bash
-   ./resume/build.sh
+   ```powershell
+   secrets/set-secret.ps1 -Name gmail_app
    ```
 
-   This writes `applications/documents/resume.pdf` and `resume_clean.pdf`. Put any other documents (reference letter,
-   transcript, ...) in `applications/documents/` using the names in
-   [its README](applications/documents/README.md).
-
-5. **Set your cover-letter header.** Fill in the `\candidate...` macros at the top of
-   `applications/cover_letters/cover_letter_template.tex`.
-
-6. **Adjust the targeting (optional).** Edit "Target Roles and Interests" in `JOB_APPLICATION_AGENT.md` and the
+5. **Adjust the targeting (optional).** Edit "Target Roles and Interests" in `JOB_APPLICATION_AGENT.md` and the
    prompts in `USAGE.md` to change roles, seniority, location, or language rules.
 
 ### Usage
 
-Start Claude Code in `applications/` and paste a prompt from [`USAGE.md`](applications/USAGE.md):
+Start Claude Code in the repo and paste a prompt from [`USAGE.md`](applications/USAGE.md):
 
-1. **Search:** prompt 1A or 1B fills `positions.md` with new, verified, deduplicated listings.
-2. **Apply:** apply interactively with prompt 3, or run the batch:
+1. **Search:** the search prompts fill `positions.md` with new, verified, deduplicated listings from all four boards.
+2. **Apply:** apply interactively, or run the batch:
 
    ```bash
    cd applications
    ./scripts/check-listings.sh                  # remove dead links first
    ./scripts/batch-apply.sh --dry-run           # preview the queue
    ./scripts/batch-apply.sh --max 10 --parallel 3
+   ./scripts/batch-apply.sh --fulltime --parallel 3   # full-time track
    ```
 
-3. **Triage:** prompt 2 clears the Need Verification queue and writes a plain-English report.
+3. **Email applications:** prompt 3B sends every entry in `needs_manual_email.md` with `send_email.py`.
+4. **Triage:** the triage prompts work through Need Verification in Playwright and write a plain-English report.
 
 ## Design Principles
 
 - **Honest by default.** The agent never claims a language level, degree, experience, or residence the candidate does
-  not have. Hard mismatches are parked or dropped, not answered around.
-- **Every job ends in a known state.** Each opened listing ends as Applied, Dead, Need Verification, or Needs Manual
-  Email. Nothing is dropped silently.
-- **No duplicates.** `applied.md` is checked before every application and updated right after each one, and every
-  search pass ends with a duplicate sweep.
-- **Employer sites first.** Applications are not submitted through LinkedIn. Listings are resolved to the employer's
-  own ATS.
+  not have. It doesn't answer "are you an AI?" checks either; those go to a human.
+- **Every job ends in a known state.** Each opened listing ends as Applied, Dead, Need Verification, Manual
+  Application Required, or Needs Manual Email. Nothing is dropped silently.
+- **No duplicates.** `applied.md` is checked before every application and updated right after each one. Every search
+  pass ends with a duplicate sweep.
+- **Employer sites first.** Listings are resolved to the employer's own ATS. Board-native flows (LinkedIn Easy Apply,
+  Indeed Apply) are only used when the job has no other route.
+- **Try before parking.** A stuck application is retried in the real browser before it is parked, and the reason left
+  for the human is a short label such as "Needs captcha".
 - **No CAPTCHA bypassing.** Real CAPTCHA challenges go to a human.
 
 ## Disclaimer

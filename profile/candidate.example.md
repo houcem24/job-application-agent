@@ -32,6 +32,21 @@ Use a password that is unique to job portals, never your email or LinkedIn passw
 Password rules seen on strict portals: 10-32 characters, upper + lower + digit + special character, and no more than
 2 identical consecutive characters.
 
+## Form Values (exact strings for scripted fills)
+
+`JOB_APPLICATION_AGENT.md` uses these placeholders in its form-filling snippets.
+
+| Placeholder used in JOB_APPLICATION_AGENT.md | Value |
+|------|-------|
+| `<PHONE_E164 from profile/candidate.md>` | +491700000000 |
+| `<PHONE_NATIONAL from profile/candidate.md>` | 1700000000 (when the country code is a separate field) |
+| `<ADDRESS from profile/candidate.md>` | Street 1, 12345 City, Germany |
+| `<CITY from profile/candidate.md>` | City, Germany |
+| `<LINKEDIN_URL from profile/candidate.md>` | https://www.linkedin.com/in/your-profile/ |
+| softgarden username | Firstname.Lastname (softgarden logins use a username, not the email) |
+| Date of birth for typed date pickers | `1. Jan 2000` |
+| Self-reported personality type | XXXX |
+
 ## Education
 
 - **MSc in Artificial Intelligence** -- University Name, Germany (Oct 2024 -- Present), current GPA X.X, expected completion Month YYYY
@@ -80,8 +95,9 @@ If a form needs a direct contact that is not listed here, ask the candidate -- n
 | Question | Answer |
 |----------|--------|
 | Salary expectation (working student) | Open to discussion |
-| Salary expectation (full-time, text/range) | EUR 40,000-45,000 gross per year |
-| Salary expectation (full-time, single number) | 42500 |
+| Salary expectation (full-time, text) | EUR 45,000 gross per year |
+| Salary expectation (full-time, numeric field) | 45000 |
+| Earliest start date | Immediately |
 | Notice period | 2 weeks |
 | Driving licence | Yes (Class B) |
 | Relation to a government official | No |
@@ -101,5 +117,18 @@ If a form needs a direct contact that is not listed here, ask the candidate -- n
 
 ## Documents
 
-All upload copies live in `applications/documents/` (see the README there). Rules for when each one is attached are in
-`applications/JOB_APPLICATION_AGENT.md`, Key Files.
+All upload copies live in `applications/documents/` (see the README there); originals can live in `paper_work/`
+(gitignored). Rules for when each one is attached are in `applications/JOB_APPLICATION_AGENT.md`, Key Files. Record the
+personal facts the agent needs about each document here:
+
+| Document | Path | Notes |
+|----------|------|-------|
+| Transcript | `applications/documents/houssem_ouerdiane_transcript.pdf` | Current grade average |
+| Reference letter | `applications/documents/houssem_ouerdiane_reference_magna.pdf` | Who wrote it, period covered |
+| Enrollment certificate | `applications/documents/houssem_ouerdiane_enrollment_certificate.pdf` | Semester it covers; renew each semester |
+| Residence/work permit scan | `applications/documents/houssem_ouerdiane_permit_front.jpg`, `..._back.jpg` | Permit type, legal paragraph, validity |
+| School-leaving certificate | `applications/documents/houssem_ouerdiane_baccalaureate.pdf` | Original grade and German-scale conversion |
+| Language certificates | `applications/documents/houssem_ouerdiane_ielts_c1.pdf` | Test, date, score, CEFR level |
+
+The file names above are the ones the agent instructions use; keep them, or rename them and update
+`JOB_APPLICATION_AGENT.md`, `batch-apply.sh` and `applications/documents/README.md` together.

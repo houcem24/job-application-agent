@@ -113,6 +113,7 @@ INSTRUCTIONS:
    - Redirects to a completely different company or unrelated page
    - "410 Gone"
    - Deadline explicitly passed (e.g., "Applications closed March 22, 2026")
+   NOT dead (keep the row): a 403, "Security Check", "Just a moment", Cloudflare/captcha page, timeout, sign-in wall, or a page that would not load. Retry those once in the Playwright browser; if still unclear, leave the row alone.
 3. For EACH dead URL, remove its entire row from the positions file ($POSITIONS_FILE) using the Edit tool.
    - If removing a row leaves a section with only a table header and separator (no data rows), delete the entire section (header + table).
    - If a parent section also becomes empty, delete it too.

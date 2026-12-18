@@ -1,164 +1,362 @@
-# Usage Guide
+# Job Application System -- Usage Guide
 
-Copy-paste prompts and commands for every workflow. Run the prompts in Claude Code from the `applications/` folder
-(the `@` file references are relative to it).
+This is the main entry point for all job application workflows.
 
-There are **two independent tracks** (see `JOB_APPLICATION_AGENT.md`, "Two Application Tracks"):
+This system runs **two independent application tracks** side by side -- see `JOB_APPLICATION_AGENT.md` "Two Application Tracks" for the full explanation:
 
-- **Working-student track** -- `working student applications/` -- Werkstudent/internship roles, IDs `1, 2, ...`
-- **Full-time track** -- `full time applications/` -- purely junior full-time roles, IDs `FT1, FT2, ...`, no German
-  filter. Selected with `--fulltime` in every script.
+- **Working student track** (`working student applications/positions.md` / `applied.md` / `needs_manual_email.md`): Werkstudent/internship data-AI-ML roles. This is what Sections 1-3 below operate on.
+- **Full-time track** (`full time applications/positions.md` / `applied.md` / `needs_manual_email.md`): full-time data-AI-ML roles -- same role scope as the working-student track (Data Analyst, Data Scientist, Data Engineer, Data Specialist, AI Engineer, ML Engineer, or similar, updated 2026-09-16), purely junior/entry-level roles only (updated 2026-09-25) -- same entry-level standard as the working-student track. No language/German-requirement filter on either track (the candidate's German is C1 since 2026-11-29). The only real differences from the working-student track are full-time vs. Werkstudent/internship employment type, and the experience floor. This is what Sections 1B, 1C and 2D-2H below operate on, and what `--fulltime` selects in `batch-apply.sh` / `check-listings.sh` / `update-counters.sh`.
 
 ## Table of Contents
 
-- [1. Search for Positions](#1-search-for-positions)
-- [2. Need Verification Triage](#2-need-verification-triage)
-- [3. Apply -- Single Session (Interactive)](#3-apply----single-session-interactive)
-- [4. Batch Apply -- Parallel Workers](#4-batch-apply----parallel-workers)
-- [5. Maintenance Scripts](#5-maintenance-scripts)
+**Part-Time / Working Student Track** (Werkstudent/internship roles -- legally part-time in Germany)
+- [1. Need Verification Triage -- Working Student Track](#1-need-verification-triage----working-student-track)
+- [2. Search for Positions (Single Session)](#2-search-for-positions-single-session)
+- [2A. Search for Positions -- Last 3 Days](#2a-search-for-positions----last-3-days)
+- [2B. Search for Positions -- Last Week](#2b-search-for-positions----last-week)
+- [2C. Wide-Net Search for Positions -- Last 3 Weeks](#2c-wide-net-search-for-positions----last-3-weeks)
+
+**Full-Time Track**
+- [1B. Need Verification Triage -- Full-Time Track](#1b-need-verification-triage----full-time-track)
+- [1C. Full Sweep -- Full-Time Track](#1c-full-sweep----full-time-track)
+- [2D. Search for Full-Time Positions -- Last Month](#2d-search-for-full-time-positions----last-month)
+- [2E. Search for Full-Time Positions -- Last 3 Days](#2e-search-for-full-time-positions----last-3-days)
+- [2F. Search for Full-Time Positions -- Last 2 Days](#2f-search-for-full-time-positions----last-2-days)
+- [2G. Search for Full-Time Positions -- Last 24 Hours](#2g-search-for-full-time-positions----last-24-hours)
+- [2H. Search for Full-Time Positions -- Last 5 Days](#2h-search-for-full-time-positions----last-5-days)
+- [2I. Search for Full-Time Positions -- Last 4 Days](#2i-search-for-full-time-positions----last-4-days)
+
+**Apply & Batch Workflows** (shared by both tracks)
+- [3. Apply to Positions -- Single Session (Interactive)](#3-apply-to-positions----single-session-interactive)
+- [3B. Send Email-Only Applications (needs_manual_email.md)](#3b-send-email-only-applications-needs_manual_emailmd)
+- [4. Batch Apply -- Parallel Workers (Hands-Off)](#4-batch-apply----parallel-workers-hands-off)
+  - [Quick Start](#quick-start)
+  - [Full-Time Track](#full-time-track)
+  - [Model and Effort](#model-and-effort)
+  - [Check for Dead Listings First](#check-for-dead-listings-first)
+  - [Recommended Parallelism by ATS](#recommended-parallelism-by-ats)
+  - [ATS-Specific Notes](#ats-specific-notes)
+
+**Ending a background session (all workflows, added 2026-11-28):** when a search (or any other workflow here) finishes cleanly, end with a `result:` line, never `needs input:`. Do not ask "should I apply now?" or suggest a follow-up apply run as a pending question; offering the next command in the final report is fine, but the session must read as done. Use `needs input:` only when something is actually wrong and blocks the run (auth/login failure, a broken connector, a tool or script error, a real decision the rules don't cover). Manual applications or captchas left for the candidate are reported in the `result:` line, not as `needs input:`.
+
+Sections 5-7 (overnight/unattended apply, LinkedIn Easy Apply mass apply, LinkedIn job scraper) are archived in `applications/misc/unused_usage_workflows.md` -- not part of the active workflow, see the note at the bottom of this file.
 
 ---
 
-## 1. Search for Positions
+## 1. Need Verification Triage -- Working Student Track
 
-Pick a window (`today`, `last 2 days`, `last 3 days`, `last week`, `last 3 weeks`, `last month`) and a track. The
-LinkedIn `f_TPR` values for each window are listed in `JOB_APPLICATION_AGENT.md` (Task 1, LinkedIn). A one-off window
-change applies to that run only.
-
-### 1A. Working-student track
+Periodically review the jobs parked in the `## Need Verification` **and** `## Skipped` sections of `working student applications/positions.md` -- these are applications that hit something a worker couldn't resolve on its own (an ambiguous eligibility question, an unfamiliar apply flow, a duplicate-profile error, etc.) or were explicitly deprioritized, and got parked instead of guessed at or force-applied. **This section covers the working-student track only** -- see Section 1B below for the full-time track's triage, which must be run separately and never mixes entries between the two.
 
 ```
-Search for working student positions in Germany that suit my profile (data analyst, data scientist, data engineer,
-data specialist, AI engineer, ML engineer, or similar). Only look for positions posted in the LAST 3 DAYS -- use each
-board's date filter and skip anything older. Be very comprehensive: LinkedIn, Indeed, StepStone, and Xing are all
-required, plus company career pages. Look at all kinds of companies (consulting, fintech, enterprise, startups,
-corporates, media). Skip roles that need years of professional experience I don't have. Also re-check companies in
-applied.md for new roles -- only the exact same listing must never be added twice. Add findings to
-`working student applications/positions.md` in the exact format, and stamp each row's Found date. Use multiple agents
-if needed. Follow JOB_APPLICATION_AGENT.md strictly, including all exclusion rules.
-
-Finish with the mandatory final duplicate sweep (Task 1, step 5) and report how many duplicates were found out of the
-current applied.md total. Update the "Last search pass" line and write a short search write-up in notes.md.
-@"working student applications/positions.md" @"working student applications/applied.md"
-@"working student applications/needs_manual_email.md" @notes.md @JOB_APPLICATION_AGENT.md @../profile/candidate.md
+Go through EVERY entry in both the "Need Verification" section AND the "Skipped" section of `working student applications/positions.md` -- "skip" is not a reason to leave an entry unread. A "skip" comment (or an entry simply being in the Skipped section) only means don't auto-apply to it on this pass; it does NOT mean don't check it. Every entry, skipped or not, must be re-checked against every rule added to JOB_APPLICATION_AGENT.md since it was parked -- an entry deprioritized/skipped for one reason may now be unblocked by a rule added later for an unrelated job. **Every time this workflow runs, also re-check whether each Need Verification listing is still actually live** -- reload the listing (or its LinkedIn/Xing/StepStone/Indeed cross-post) and check for "no longer accepting applications," "position filled/closed," a 404/removed-listing page, or the listing showing as expired/unavailable on the job board itself; if it's dead, drop it entirely, the same as any other disqualifying reason -- don't wait to be told, check fresh on every pass since listings age out between runs. Read the candidate's `# comment` line underneath each entry if present: "skip" means don't apply to it right now, but still verify whether it's now resolvable; any other comment is an instruction to act on. **The candidate may also mark an entry by writing `applied` or `expired` directly after its `Apply: [Apply](...)` link on the same line instead of a `# comment` -- check for this every time too**: `applied` means he completed it manually himself (move it straight to `applied.md` with today's date, noting it was completed manually after automation was blocked, per the entry's own Reason text), `expired` means he confirmed the listing is dead (drop it entirely). Figure out whether the underlying blocker is actually a durable rule we're missing (e.g. a new "how we handle X" pattern), and if so add it to JOB_APPLICATION_AGENT.md so future batch workers don't get stuck on the same thing again. Then, per job: requeue it into its company's "to apply" table in `working student applications/positions.md` with a fresh Found date if a rule (new or existing) resolves the blocker, move it to `working student applications/needs_manual_email.md` if it turns out to be an email-only application, move it straight to `working student applications/applied.md` if the blocker itself is evidence of a prior application (e.g. a duplicate-email/profile-exists error), drop it entirely if it's disqualifying (e.g. requires proof the internship is mandatory), or move it to the "## Manual Application Required" section (never leave it sitting in Need Verification) if you are 100% sure -- with strong, specific, reproducible evidence already gathered (a real image/text captcha, a confirmed anti-bot WAF silently discarding submissions, a submit control that produced zero effect across multiple click methods, or a systemic/cross-company failure like the join.com magic-link corruption) -- that no further automated attempt will succeed. Only leave an entry in Need Verification if there's still a plausible next step that hasn't been exhausted (a different search angle, a technique not yet tried, missing info someone still needs to supply). **The "## Requires C1 German" section is retired** (the candidate has C1 German since 2026-11-29): requeue any entry still under that header into its company's "to apply" table instead of deleting it, and leave the empty header so the counter stays at 0. Clean up any stray duplicate entries left behind by overlapping worker runs. Run `applications/scripts/update-counters.sh` afterward and confirm the counts match. Finish by writing a plain-English report to applications/reports/application_problems_<today's date, YYYY-MM-DD>.txt, following the exact structure and tone of the most recent existing file in that folder (read it first to match the pattern): a "WHAT THIS IS" intro summarizing what was reviewed and the short version of the findings, one numbered "PROBLEM #N" section per distinct blocker pattern (not per job) naming the count of jobs affected, a plain-language explanation of the cause, what was done about it, and which companies/roles were affected, a "WHAT I ACTUALLY CHANGED" section listing concrete edits made (rules added, jobs moved/dropped), and a "BOTTOM LINE" section giving the before/after counts. Write for someone non-technical -- no jargon, explain acronyms/platforms in plain terms. Also give a short summary in the chat response itself (not just the file). After the report is written, tidy up applications/: it should only contain the two track folders (`working student applications/` and `full time applications/`, each with positions.md/applied.md/needs_manual_email.md), the shared tracker file (notes.md -- outreach.md and companies.md are archived in misc/, not part of this list), the standing folders (documents/ -- which holds the core reusable documents from JOB_APPLICATION_AGENT.md's Key Files table: resume, sanitized resume, transcript, reference letter, enrollment certificate, permit scans, baccalaureate -- plus cover_letters/, answers/, reports/, scripts/, misc/). Any other loose file that's accumulated directly in applications/ root -- a cover letter PDF/tex that should have been filed into cover_letters/ but wasn't, a leftover LaTeX build artifact (.aux/.log/.out), a one-off scratch file from applying to some job -- gets moved into cover_letters/ if it's a cover letter, or into applications/misc/ (create it if missing) for anything else that doesn't fit an existing category. If an identical duplicate of the file already exists properly filed elsewhere, delete the stray loose copy instead of keeping two. Also clear out .playwright-mcp/ temp console/page logs while at it (standing rule, see JOB_APPLICATION_AGENT.md). @"working student applications/positions.md" @"working student applications/needs_manual_email.md" @"working student applications/applied.md" @JOB_APPLICATION_AGENT.md Reasons you write stay short plain labels (e.g. "Needs captcha", "Needs your password", "Unknown question: ...", "Form stuck"), replacing the old reason rather than appending to it; details go in notes.md (agent-file rule, 2026-12-17). Playwright is the first line of solution: open EVERY entry in Playwright and try to finish the application there before anything else (no HTTP-only checks, no re-sorting without opening it); only a failed Playwright attempt keeps it parked.
 ```
 
-### 1B. Full-time track
-
-```
-Search for full-time positions in Germany that suit my profile: Data Analyst, Data Scientist, Data Engineer, Data
-Specialist, AI/ML/Generative AI Engineer, Data Analytics/Visualization, or similar. Purely junior roles only -- apply
-the Seniority rule in JOB_APPLICATION_AGENT.md ("Full-Time Track") and read each posting's description before adding
-it. Do NOT filter on German requirements for this track. Only look for positions posted in the LAST 2 DAYS. LinkedIn,
-Indeed, StepStone, and Xing are all required (the fast path in scripts/linkedin_search/ is fine for LinkedIn). Add
-findings to `full time applications/positions.md` with FT-prefixed IDs continuing from the highest existing one. Also
-re-check companies in the full-time applied.md for new roles.
-
-Finish with the mandatory final duplicate sweep scoped to the full-time track and report the result. Update the "Last
-search pass" line and write a short search write-up in notes.md.
-@"full time applications/positions.md" @"full time applications/applied.md"
-@"full time applications/needs_manual_email.md" @notes.md @JOB_APPLICATION_AGENT.md @../profile/candidate.md
-```
+This is a manual/interactive workflow (not batch-apply.sh) -- it requires reading the candidate's judgment calls on each flagged job rather than applying a fixed rule set. See `JOB_APPLICATION_AGENT.md` Step 8 for the standing rules this triage has produced so far (Personio duplicate-email handling, soft-call continuation, JOIN apply-flow detection, mandatory-internship-certificate removal, cover-letter active-content retries, etc.).
 
 ---
 
-## 2. Need Verification Triage
+## 1B. Need Verification Triage -- Full-Time Track
 
-Run periodically to clear the parked sections. Run each track as a separate pass and never move entries between tracks.
-Replace `TRACK` with `working student applications` or `full time applications`.
+Same triage as Section 1, but for the full-time track's own `## Need Verification` and `## Skipped` sections in `full time applications/positions.md`. Run this as a **separate pass** from Section 1 -- never move an entry from one track's file into the other track's file, even if a job would otherwise look like a good fit for the other track (if a parked full-time entry actually turns out to be Werkstudent/internship, or vice versa, drop it from the track it's currently in rather than transplanting it, and let the next search pass for the correct track pick it up fresh).
 
 ```
-Go through EVERY entry in the "Need Verification" AND "Skipped" sections of `TRACK/positions.md`. For each one:
-- Re-check that the listing is still live (listing page or a cross-post); drop dead ones.
-- Read my `# comment` under the entry if present ("skip" = leave it in Skipped but still check whether it is now
-  resolvable; anything else = an instruction to act on). `applied` after the Apply link = I completed it manually
-  (move it to applied.md with today's date); `expired` = drop it.
-- Re-check it against every rule in JOB_APPLICATION_AGENT.md. If the blocker is a durable pattern we have no rule for
-  yet, add the rule so batch workers stop getting stuck on it.
-- Then requeue it into its company's to-apply table with a fresh Found date if a rule resolves the blocker; move it to
-  needs_manual_email.md if it is email-only; move it to applied.md if the blocker proves a prior application
-  (duplicate-profile error); drop it if it is disqualifying; or move it to "Manual Application Required" only with
-  strong, specific, reproducible evidence that no automated attempt can succeed. Infrastructure failures (worker
-  crashed, session limit, MCP timeout) are always requeued.
-For the full-time track, also drop entries that fail the junior-only rule or turn out to be internships, and requeue
-anything sitting in "Requires C1 German" (no German filter on that track). For the working-student track, empty the
-"Requires C1 German" section but keep its header.
-Remove stray duplicates, run `scripts/update-counters.sh` (with --fulltime for the full-time track), and write a
-plain-English report to `reports/application_problems_<YYYY-MM-DD>.txt`: a short intro, one "PROBLEM #N" section per
-blocker pattern (count, cause in plain words, what was done, affected roles), "WHAT I CHANGED", and "BOTTOM LINE"
-with before/after counts. Give a short summary in chat too. Finally tidy applications/: loose cover letters go into
-cover_letters/, LaTeX leftovers are deleted, and .playwright-mcp/ logs are cleared.
-@"TRACK/positions.md" @"TRACK/needs_manual_email.md" @"TRACK/applied.md" @JOB_APPLICATION_AGENT.md
+Go through EVERY entry in both the "Need Verification" section AND the "Skipped" section of `full time applications/positions.md` -- "skip" is not a reason to leave an entry unread. A "skip" comment (or an entry simply being in the Skipped section) only means don't auto-apply to it on this pass; it does NOT mean don't check it. Every entry, skipped or not, must be re-checked against every rule added to JOB_APPLICATION_AGENT.md since it was parked -- an entry deprioritized/skipped for one reason may now be unblocked by a rule added later for an unrelated job. **Every time this workflow runs, also re-check whether each Need Verification listing is still actually live** -- reload the listing (or its LinkedIn/Xing/StepStone/Indeed cross-post) and check for "no longer accepting applications," "position filled/closed," a 404/removed-listing page, or the listing showing as expired/unavailable on the job board itself; if it's dead, drop it entirely, the same as any other disqualifying reason -- don't wait to be told, check fresh on every pass since listings age out between runs. Read the candidate's `# comment` line underneath each entry if present: "skip" means don't apply to it right now, but still verify whether it's now resolvable; any other comment is an instruction to act on. **The candidate may also mark an entry by writing `applied` or `expired` directly after its `Apply: [Apply](...)` link on the same line instead of a `# comment` -- check for this every time too**: `applied` means he completed it manually himself (move it straight to `applied.md` with today's date, noting it was completed manually after automation was blocked, per the entry's own Reason text), `expired` means he confirmed the listing is dead (drop it entirely). Figure out whether the underlying blocker is actually a durable rule we're missing (e.g. a new "how we handle X" pattern), and if so add it to JOB_APPLICATION_AGENT.md so future batch workers don't get stuck on the same thing again. Also double-check every entry still belongs in the full-time track at all -- it must be a full-time role in the current scope (Data Analyst, Data Scientist, Data Engineer, Data Specialist, AI Engineer, ML Engineer, Generative AI Engineer, Data Analytics/Visualization, or similar data/AI/ML role -- see JOB_APPLICATION_AGENT.md "Full-Time Track -- Roles I Am Looking For") that is purely junior per the 2026-09-25 Seniority rule (junior signal in the posting; no multi-year, 2+ year, or Mid-Senior requirement) -- drop entries that fail it. **There is no language filter for this track** (updated 2026-11-29, German is C1): a German requirement, a German-language posting, or a Yes/No German-fluency screening question is NOT a reason to drop or park an entry -- requeue it and have the worker answer with C1 and "Yes" to German-fluency confirmations (German is C1 since 2026-11-29). If it's actually a Werkstudent/internship role that was miscategorized, drop it from this file entirely (it does not belong in either track's Need Verification -- a future correctly-scoped search pass will pick up the working-student version if one exists). **Salary fields:** a numeric-only salary field is no longer a blocker -- use the standing full-time-track answer in JOB_APPLICATION_AGENT.md (EUR 45,000 gross/year, 45000 in numeric fields, since 2026-12-17) and requeue any entry that was parked only for that reason. **Bare "captcha" reasons:** retest per JOB_APPLICATION_AGENT.md rule 6c (including its DHL/Avature exception) before ruling on them. Then, per remaining job: requeue it into its company's "to apply" table in `full time applications/positions.md` with a fresh Found date if a rule (new or existing) resolves the blocker, move it to `full time applications/needs_manual_email.md` if it turns out to be an email-only application, move it straight to `full time applications/applied.md` if the blocker itself is evidence of a prior application (e.g. a duplicate-email/profile-exists error), drop it entirely if it's disqualifying (e.g. requires proof the internship is mandatory), or move it to the "## Manual Application Required" section (never leave it sitting in Need Verification) if you are 100% sure -- with strong, specific, reproducible evidence already gathered (a real image/text captcha, a confirmed anti-bot WAF silently discarding submissions, a submit control that produced zero effect across multiple click methods, or a systemic/cross-company failure like the join.com magic-link corruption) -- that no further automated attempt will succeed. Only leave an entry in Need Verification if there's still a plausible next step that hasn't been exhausted (a different search angle, a technique not yet tried, missing info someone still needs to supply). **The "## Requires C1 German" section does not apply to this track** (German is not a filter here): if any entry is found in it, requeue it into its company's "to apply" table instead of deleting it, and leave the counter at 0. Clean up any stray duplicate entries left behind by overlapping worker runs. Run `applications/scripts/update-counters.sh --fulltime` afterward and confirm the counts match. Finish with a short summary in the chat response of what was reviewed and changed (a full written report file is optional for this track -- fold it into the same report file as Section 1 if you're running both triages in the same session). After the summary, tidy up applications/ exactly as Section 1 does (this step is NOT optional for this track): applications/ root should only contain the two track folders (`working student applications/` and `full time applications/`, each with positions.md/applied.md/needs_manual_email.md, plus the full-time track's `manual_email_ready/` folder), the shared notes.md, USAGE.md and JOB_APPLICATION_AGENT.md, the standing folders (documents/ -- which holds the core reusable documents from JOB_APPLICATION_AGENT.md's Key Files table: resume, sanitized resume, transcript, reference letter, enrollment certificate, permit scans, baccalaureate -- plus cover_letters/, answers/, reports/, scripts/, misc/). Every cover letter a worker left loose in the root (any `*cover*`/`*_cl_*`/company-named letter PDF or .tex) goes into cover_letters/, and anything else that's one-off (combined CV+cover-letter or reference bundles, per-application zips, one-off CV variants like a German Lebenslauf, scratch files) goes into misc/. If an identical copy already exists in the target folder (compare by checksum, not by name), delete the loose copy instead of keeping two. Also delete LaTeX build leftovers in cover_letters/ (.aux/.log/.out/.plain), check that the track folders hold nothing beyond their tracker files (and `manual_email_ready/` for the full-time track), and clear out .playwright-mcp/ temp console/page logs. Mention what was moved/deleted in the chat summary. @"full time applications/positions.md" @"full time applications/needs_manual_email.md" @"full time applications/applied.md" @JOB_APPLICATION_AGENT.md Reasons you write stay short plain labels (e.g. "Needs captcha", "Needs your password", "Unknown question: ...", "Form stuck"), replacing the old reason rather than appending to it; details go in notes.md (agent-file rule, 2026-12-17). Playwright is the first line of solution: open EVERY entry in Playwright and try to finish the application there before anything else (no HTTP-only checks, no re-sorting without opening it); only a failed Playwright attempt keeps it parked.
 ```
 
 ---
 
-## 3. Apply -- Single Session (Interactive)
+## 1C. Full Sweep -- Full-Time Track
 
-Use this when you are at the computer and can answer questions as they come up:
+An interactive, hands-on pass (added 2026-11-29) that tries to **fix and submit** every parked full-time entry instead of only re-sorting it: everything in `## Need Verification`, `## Skipped` and `## Manual Application Required` in `full time applications/positions.md`, and then every email in `full time applications/needs_manual_email.md`. Section 1B only triages; this section applies. Run it in a session that has the Playwright browser (if Playwright reports "Browser is already in use", find which Claude session's Chrome holds the `mcp-chrome-*` profile and ask the candidate before closing it). The 2026-11-29 run of this approach submitted flaschenpost, GEA, UPS, Eplan and DFKP, all of which batch workers had given up on (rules 9ai/9aj).
 
 ```
-@JOB_APPLICATION_AGENT.md @../profile/candidate.md Let's apply to the positions in
-`working student applications/positions.md` from top to bottom. For each one, check applied.md first, then fill out
-the application form. If you hit a question you cannot answer from the profile, stop and ask me. Record each
-application in applied.md immediately after submitting. Always review every field before submitting. Open-ended
-answers: concise, specific, never verbose or flattering; read the CV for context. If something goes wrong or I give
-you a new instruction, update JOB_APPLICATION_AGENT.md so it does not happen again.
-@../resume/cv_4.tex @"working student applications/positions.md" @"working student applications/applied.md"
+@applications/JOB_APPLICATION_AGENT.md Full sweep of the full-time track. Work through EVERY entry in the "Need Verification", "Skipped" and "Manual Application Required" sections of `full time applications/positions.md`, one at a time, and genuinely try to get each application submitted. Then send every entry in `full time applications/needs_manual_email.md`. Reasons you write stay short plain labels (e.g. "Needs captcha", "Needs your password", "Unknown question: ...", "Form stuck"), replacing the old reason rather than appending to it; details go in notes.md (agent-file rule, 2026-12-17). Playwright is the first line of solution: open EVERY entry in Playwright and try to finish the application there before anything else (no HTTP-only checks, no re-sorting without opening it); only a failed Playwright attempt keeps it parked.
+
+THE ONE HARD RULE: never delete an entry you could not submit. An entry leaves positions.md only when (a) it was submitted (move it to applied.md right away, before starting the next entry), (b) the employer's own portal shows it was already applied (move it to applied.md as "Already applied", with the evidence), or (c) the candidate marked it `expired` himself. In every other case, including a dead-looking listing, a failed attempt, a disqualifier, a captcha or a missing credential, leave the entry where it is and append a dated note to its Reason line, e.g. " | 2026-MM-DD full sweep: <what was tried, what happened, the exact next step>". If an entry was in Need Verification and the evidence is now strong enough (a real image/text captcha, LinkedIn-Easy-Apply-only, a widget that ignored every technique), you may move it to Manual Application Required, but never delete it. Listings that look closed get a note with the evidence (URL, message, date) so the candidate can delete them himself.
+
+For each entry:
+1. Read the whole entry, the candidate's `# comment` line or `applied`/`expired` mark, and every earlier dated note. Search applied.md for the company + title (and the req/job number) first; if it's there, note it and move on.
+2. Check it's live on the employer's own posting (rule 9l: the employer's site is the source of truth) and resolve the real apply URL: LinkedIn safety/go links (rules 9i/9v(2)/9af(2), signed in as the candidate), Workday CXS search with the req number, Phenom/SuccessFactors/Recruitee APIs, eFinancialCareers page source, career-site search pages (rules 9ae/9ai/9aj).
+3. Re-read every rule added to JOB_APPLICATION_AGENT.md since the entry was parked and work out why the earlier attempt failed. Most parks are fixable: a cookie banner left up (9h/9ag), a dropdown that needs typing + Enter or React-props clicks (9z/9ai), a date widget that needs the calendar (9ai), a file dropped by a server round trip (9ai), a password that needs a reset to the standard one (9ag(4)), an existing account (try login first, then reset), Google sign-in for Workday/XING/StepStone/IBM (9u/9z(5)), a cover letter with link annotations (--plain, 9ag(3)), a one-click Turnstile/reCAPTCHA checkbox (6c/9aj). German is C1 (answer C1 / Yes), graduation windows never block (9b2), and full-time salary is always EUR 45,000 (45000).
+4. Apply in the browser: a fresh tailored cover letter per role (cover_letters/, built with build_cover_letter.sh, "Dear Hiring Manager from <Company>,", claims only from resume/cv_4.tex), resume + cover letter + Magna reference from documents/ (Bac/transcript only when a field asks for them), honest answers from the "Default answers" list and user memories. Read the final response or confirmation page (Workday finalize body, "Vielen Dank", receipt email) before calling it submitted.
+5. LinkedIn Easy-Apply-only listings are applied to directly through Easy Apply in the signed-in session (since 2026-12-17; see JOB_APPLICATION_AGENT.md Task 3 LinkedIn rule). Stop and leave a note instead of pushing on when: a real image/text/puzzle captcha appears (never solve one), the form asks "are you an AI?" (9b), the hiring process needs a recorded video or personality test, or a step needs a new credential or a permission you don't have. For the last case, store nothing new without the candidate's say and name the exact step he has to do.
+6. Record each outcome immediately (applied.md row with platform, document list and the confirmation evidence; or the dated note in positions.md), then move to the next entry.
+
+After all positions: send every needs_manual_email.md entry following USAGE.md Section 3B exactly (re-read the posting and confirm it really says to apply by email (rule 9ab), tailored cover letter, humanizer on every email body, --dry-run then send with scripts/send_email.py, move each sent entry to applied.md right away, check mailer-daemon bounces at the end). An email entry you can't send also stays where it is, with a dated note.
+
+Finish: for every new rule pattern you found, add a dated rule to JOB_APPLICATION_AGENT.md Step 8; run `applications/scripts/update-counters.sh --fulltime` and confirm the numbers add up (submitted + still parked = what you started with); clear .playwright-mcp/ logs and LaTeX leftovers in cover_letters/; end with a `result:` summary listing each entry as submitted / already applied / still parked (with the reason and what the candidate needs to do). @"full time applications/positions.md" @"full time applications/needs_manual_email.md" @"full time applications/applied.md" @JOB_APPLICATION_AGENT.md @../resume/cv_4.tex
 ```
 
 ---
 
-## 4. Batch Apply -- Parallel Workers
+> **Applies to every search section below (2 through 2I), both tracks:** LinkedIn, StepStone, Indeed and Xing are the four essential boards and are searched on every run, through Playwright whenever the quick route is blocked (see JOB_APPLICATION_AGENT.md Task 1). Google and other sites are optional extras. Every search ends by printing "✅ All 4 boards checked" with the number of new roles from each board, both in the terminal reply and on the "Last search pass" line of positions.md (format in JOB_APPLICATION_AGENT.md, "Four-board check message").
 
-Launches several `claude -p` workers in parallel, each applying to one position in its own isolated Playwright
-browser. Results are merged into the tracker files as each worker finishes.
+## 2. Search for Positions (Single Session)
+Search for working student positions in Germany in general that suit my profile and interests (data analyst, data scientist, data engineer, data specialist, AI engineer, ML engineer, or similar). **Only look for positions posted on the day you run this search** (today's date) -- on LinkedIn use the "Past 24 hours" date-posted filter (`f_TPR=r86400`), and on other job boards (Indeed, StepStone, Xing, Google Jobs, company career pages) use their "posted today" / "last 24 hours" filter where available. Skip anything older. Be VERY VERY VERY COMPREHENSIVE AND DON'T MISS ANY POSTING from today. Add your findings to `working student applications/positions.md` and follow the same format. Keep in mind i have to bypass the requirements or be close to requirements -- don't find positions requiring years of professional experience I don't have. Be comprehensive but realistic.
+
+**Also re-check companies we've already applied to** (see `working student applications/applied.md`) for any newly posted roles today -- a company isn't "done" just because we applied there before, it may have new openings. The only thing to avoid is applying to the exact same listing (same role, same URL/job ID) twice -- cross-reference each specific listing against `working student applications/applied.md` before adding it, not the company as a whole. You should look for all sort of companies, consulting, fintech, enterprise, startups, corporates, media, etc. Add your own lines of work however you like. Literally all kinds even the C-tier one. Use multiple agents if needed. Stick very well to the instructions in `JOB_APPLICATION_AGENT.md `.
+
+**Finish by running the mandatory final duplicate sweep** (JOB_APPLICATION_AGENT.md Task 1, step 5): company first, then position name, cross-checked against `working student applications/applied.md`, `working student applications/needs_manual_email.md`, and `working student applications/positions.md`'s own Need Verification/Skipped/Manual Application Required sections. Report how many duplicates were found and removed, out of the current applied.md total. @"working student applications/positions.md" @notes.md @"working student applications/applied.md" @"working student applications/needs_manual_email.md" @JOB_APPLICATION_AGENT.md
+
+---
+
+## 2A. Search for Positions -- Last 3 Days
+Search for working student positions in Germany in general that suit my profile and interests (data analyst, data scientist, data engineer, data specialist, AI engineer, ML engineer, or similar). **Only look for positions posted in the last 72 hours (3 days)** -- on LinkedIn use the date-posted filter set to 3 days (`f_TPR=r259200`), and on other job boards (Indeed, StepStone, Xing, Google Jobs, company career pages) use their "last 3 days" filter where available, or manually skip anything you can confirm is older than 3 days if no exact filter exists. Skip anything older. Be VERY VERY VERY COMPREHENSIVE AND DON'T MISS ANY POSTING from the last 3 days. Add your findings to `working student applications/positions.md` and follow the same format. Keep in mind i have to bypass the requirements or be close to requirements -- don't find positions requiring years of professional experience I don't have. Be comprehensive but realistic.
+
+**Also re-check companies we've already applied to** (see `working student applications/applied.md`) for any newly posted roles in the last 3 days -- a company isn't "done" just because we applied there before, it may have new openings. The only thing to avoid is applying to the exact same listing (same role, same URL/job ID) twice -- cross-reference each specific listing against `working student applications/applied.md` before adding it, not the company as a whole. You should look for all sort of companies, consulting, fintech, enterprise, startups, corporates, media, etc. Add your own lines of work however you like. Literally all kinds even the C-tier one. Use multiple agents if needed. Stick very well to the instructions in `JOB_APPLICATION_AGENT.md`.
+
+**Finish by running the mandatory final duplicate sweep** (JOB_APPLICATION_AGENT.md Task 1, step 5): company first, then position name, cross-checked against `working student applications/applied.md`, `working student applications/needs_manual_email.md`, and `working student applications/positions.md`'s own Need Verification/Skipped/Manual Application Required sections. Report how many duplicates were found and removed, out of the current applied.md total. @"working student applications/positions.md" @notes.md @"working student applications/applied.md" @"working student applications/needs_manual_email.md" @JOB_APPLICATION_AGENT.md
+
+---
+
+## 2B. Search for Positions -- Last Week
+Search for working student positions in Germany in general that suit my profile and interests (data analyst, data scientist, data engineer, data specialist, AI engineer, ML engineer, or similar). **Only look for positions posted in the last 7 days** -- on LinkedIn use the "Past week" date-posted filter (`f_TPR=r604800`), and on other job boards (Indeed, StepStone, Xing, Google Jobs, company career pages) use their "last 7 days" / "last week" filter where available. Skip anything older. Be VERY VERY VERY COMPREHENSIVE AND DON'T MISS ANY POSTING from the last week. Add your findings to `working student applications/positions.md` and follow the same format. Keep in mind i have to bypass the requirements or be close to requirements -- don't find positions requiring years of professional experience I don't have. Be comprehensive but realistic.
+
+**Also re-check companies we've already applied to** (see `working student applications/applied.md`) for any newly posted roles in the last week -- a company isn't "done" just because we applied there before, it may have new openings. The only thing to avoid is applying to the exact same listing (same role, same URL/job ID) twice -- cross-reference each specific listing against `working student applications/applied.md` before adding it, not the company as a whole. You should look for all sort of companies, consulting, fintech, enterprise, startups, corporates, media, etc. Add your own lines of work however you like. Literally all kinds even the C-tier one. Use multiple agents if needed. Stick very well to the instructions in `JOB_APPLICATION_AGENT.md`.
+
+**Finish by running the mandatory final duplicate sweep** (JOB_APPLICATION_AGENT.md Task 1, step 5): company first, then position name, cross-checked against `working student applications/applied.md`, `working student applications/needs_manual_email.md`, and `working student applications/positions.md`'s own Need Verification/Skipped/Manual Application Required sections. Report how many duplicates were found and removed, out of the current applied.md total. @"working student applications/positions.md" @notes.md @"working student applications/applied.md" @"working student applications/needs_manual_email.md" @JOB_APPLICATION_AGENT.md
+
+---
+
+## 2C. Wide-Net Search for Positions -- Last 3 Weeks
+
+Same goal as Section 2, but with a wider date window for catching postings you missed on previous daily runs. Search for working student positions in Germany in general that suit my profile and interests (data analyst, data scientist, data engineer, data specialist, AI engineer, ML engineer, or similar). **Only look for positions posted in the last 3 weeks** (21 days) -- on LinkedIn use the "Past month" date-posted filter narrowed to 21 days (`f_TPR=r1814400`), and on other job boards (Indeed, StepStone, Xing, Google Jobs, company career pages) use their "last 3 weeks" / "last 30 days" filter where available, then skip anything you can confirm is older than 21 days. Skip anything older than 3 weeks. Be VERY VERY VERY COMPREHENSIVE AND DON'T MISS ANY POSTING from the last 3 weeks. Add your findings to `working student applications/positions.md` and follow the same format. Keep in mind i have to bypass the requirements or be close to requirements -- don't find positions requiring years of professional experience I don't have. Be comprehensive but realistic.
+
+**Also re-check companies we've already applied to** (see `working student applications/applied.md`) for any newly posted roles in this window -- a company isn't "done" just because we applied there before, it may have new openings. The only thing to avoid is applying to the exact same listing (same role, same URL/job ID) twice -- cross-reference each specific listing against `working student applications/applied.md` before adding it, not the company as a whole. You should look for all sort of companies, consulting, fintech, enterprise, startups, corporates, media, etc. Add your own lines of work however you like. Literally all kinds even the C-tier one. Use multiple agents if needed. Stick very well to the instructions in `JOB_APPLICATION_AGENT.md`.
+
+**Finish by running the mandatory final duplicate sweep** (JOB_APPLICATION_AGENT.md Task 1, step 5): company first, then position name, cross-checked against `working student applications/applied.md`, `working student applications/needs_manual_email.md`, and `working student applications/positions.md`'s own Need Verification/Skipped/Manual Application Required sections. Report how many duplicates were found and removed, out of the current applied.md total. @"working student applications/positions.md" @notes.md @"working student applications/applied.md" @"working student applications/needs_manual_email.md" @JOB_APPLICATION_AGENT.md
+
+---
+
+## 2D. Search for Full-Time Positions -- Last Month
+
+**This is the full-time track's own search -- it writes ONLY to `full time applications/positions.md`, never to the working-student track's positions.md, and vice versa.** Search for full-time positions in Germany that suit my profile (purely junior/entry-level roles only -- see the Seniority rule below). **As of 2026-09-16, this track's role scope matches the working-student track exactly: Data Analyst, Data Scientist, Data Engineer, Data Specialist, AI Engineer, ML Engineer, Generative AI Engineer, Data Analytics, Data Visualization, or any other role focused on data, AI, or machine learning.** There is no longer a title-based exclusion list for this track -- the only differences from the working-student track are full-time vs. Werkstudent/internship employment type, and the experience floor. **Do NOT filter on language or German requirements at all for this track** -- collect and apply to listings regardless of whether German is required at any level (fluent/native/conversational) or whether the posting itself is written in German, as long as the role fits the scope and junior-only rule below. The working-student track has no German filter either (German is C1 since 2026-11-29).
+
+**Only look for positions posted in the last month (30 days)** -- on LinkedIn use the "Past month" date-posted filter (`f_TPR=r2592000`), and on other job boards (Indeed, StepStone, Xing, Google Jobs, company career pages) use their "last 30 days" / "last month" filter where available. Skip anything older. Be VERY VERY VERY COMPREHENSIVE AND DON'T MISS ANY POSTING from the last month. Add your findings to `full time applications/positions.md` and follow the same format as the working-student tracker (tables per company, plus Need Verification/Skipped/Manual Application Required block-sections), using `FT`-prefixed IDs (`FT1`, `FT2`, ...) continuing from the highest existing `FT` number in the file. **Seniority (updated 2026-09-25 -- purely junior roles only):** the candidate's ~2.5 years were all student positions (working student/thesis/TA/internships) and do not count as professional experience. Only collect roles whose posting shows they are junior (Junior/Graduate/Trainee/Entry-level title, LinkedIn "Entry level" tag, or "erste Berufserfahrung"/"first experience"/"Berufseinsteiger" wording). Exclude anything asking for multiple/several years ("mehrjährige", "mehrere Jahre", "several years"), any explicit 2+ years (or 1+ year post-degree), "Mid-Senior level" tags, senior/lead titles, and neutral titles with no junior signal. Read each posting's description before adding it. See `JOB_APPLICATION_AGENT.md` "Full-Time Track -- Roles I Am Looking For" for the full rule. Be comprehensive but realistic.
+
+**Also re-check companies already in `full time applications/applied.md`** for any newly posted roles in this window that match this track's narrower scope -- a company isn't "done" just because we applied there before. The only thing to avoid is applying to the exact same listing twice -- cross-reference each specific listing against `full time applications/applied.md` before adding it, not the company as a whole. Look across all kinds of companies (consulting, fintech, enterprise, startups, corporates, media, etc.), not just tech-native ones. Use multiple agents if needed. Stick to the ATS-specific and search-methodology instructions in `JOB_APPLICATION_AGENT.md` (the search sources/methodology are shared across both tracks -- only the role scope and target file differ).
+
+**Finish by running the mandatory final duplicate sweep**, scoped to the full-time track only: company first, then position name, cross-checked against `full time applications/applied.md`, `full time applications/needs_manual_email.md`, and `full time applications/positions.md`'s own Need Verification/Skipped/Manual Application Required sections. Report how many duplicates were found and removed, out of the current full-time `applied.md` total. @"full time applications/positions.md" @notes.md @"full time applications/applied.md" @"full time applications/needs_manual_email.md" @JOB_APPLICATION_AGENT.md
+
+---
+
+## 2E. Search for Full-Time Positions -- Last 3 Days
+
+Same as Section 2D, but with a narrower date window for catching fresh postings between monthly runs. **This is the full-time track's own search -- it writes ONLY to `full time applications/positions.md`, never to the working-student track's positions.md, and vice versa.** Search for full-time positions in Germany that suit my profile (purely junior/entry-level roles only -- see the Seniority rule below). **As of 2026-09-16, this track's role scope matches the working-student track exactly: Data Analyst, Data Scientist, Data Engineer, Data Specialist, AI Engineer, ML Engineer, Generative AI Engineer, Data Analytics, Data Visualization, or any other role focused on data, AI, or machine learning.** There is no longer a title-based exclusion list for this track -- the only differences from the working-student track are full-time vs. Werkstudent/internship employment type, and the experience floor. **Do NOT filter on language or German requirements at all for this track** -- collect and apply to listings regardless of whether German is required at any level (fluent/native/conversational) or whether the posting itself is written in German, as long as the role fits the scope and junior-only rule below. The working-student track has no German filter either (German is C1 since 2026-11-29).
+
+**Only look for positions posted in the last 72 hours (3 days)** -- on LinkedIn use the date-posted filter set to 3 days (`f_TPR=r259200`), and on other job boards (Indeed, StepStone, Xing, Google Jobs, company career pages) use their "last 3 days" filter where available, or manually skip anything you can confirm is older than 3 days if no exact filter exists. Skip anything older. Be VERY VERY VERY COMPREHENSIVE AND DON'T MISS ANY POSTING from the last 3 days. Add your findings to `full time applications/positions.md` and follow the same format as the working-student tracker (tables per company, plus Need Verification/Skipped/Manual Application Required block-sections), using `FT`-prefixed IDs (`FT1`, `FT2`, ...) continuing from the highest existing `FT` number in the file. **Seniority (updated 2026-09-25 -- purely junior roles only):** the candidate's ~2.5 years were all student positions (working student/thesis/TA/internships) and do not count as professional experience. Only collect roles whose posting shows they are junior (Junior/Graduate/Trainee/Entry-level title, LinkedIn "Entry level" tag, or "erste Berufserfahrung"/"first experience"/"Berufseinsteiger" wording). Exclude anything asking for multiple/several years ("mehrjährige", "mehrere Jahre", "several years"), any explicit 2+ years (or 1+ year post-degree), "Mid-Senior level" tags, senior/lead titles, and neutral titles with no junior signal. Read each posting's description before adding it. See `JOB_APPLICATION_AGENT.md` "Full-Time Track -- Roles I Am Looking For" for the full rule. Be comprehensive but realistic.
+
+**Also re-check companies already in `full time applications/applied.md`** for any newly posted roles in this window that match this track's narrower scope -- a company isn't "done" just because we applied there before. The only thing to avoid is applying to the exact same listing twice -- cross-reference each specific listing against `full time applications/applied.md` before adding it, not the company as a whole. Look across all kinds of companies (consulting, fintech, enterprise, startups, corporates, media, etc.), not just tech-native ones. Use multiple agents if needed. Stick to the ATS-specific and search-methodology instructions in `JOB_APPLICATION_AGENT.md` (the search sources/methodology are shared across both tracks -- only the role scope and target file differ).
+
+**Finish by running the mandatory final duplicate sweep**, scoped to the full-time track only: company first, then position name, cross-checked against `full time applications/applied.md`, `full time applications/needs_manual_email.md`, and `full time applications/positions.md`'s own Need Verification/Skipped/Manual Application Required sections. Report how many duplicates were found and removed, out of the current full-time `applied.md` total. @"full time applications/positions.md" @notes.md @"full time applications/applied.md" @"full time applications/needs_manual_email.md" @JOB_APPLICATION_AGENT.md
+
+---
+
+## 2F. Search for Full-Time Positions -- Last 2 Days
+
+Same as Section 2E, but with an even narrower date window for catching the freshest postings between runs. **This is the full-time track's own search -- it writes ONLY to `full time applications/positions.md`, never to the working-student track's positions.md, and vice versa.** Search for full-time positions in Germany that suit my profile (purely junior/entry-level roles only -- see the Seniority rule below). **As of 2026-09-16, this track's role scope matches the working-student track exactly: Data Analyst, Data Scientist, Data Engineer, Data Specialist, AI Engineer, ML Engineer, Generative AI Engineer, Data Analytics, Data Visualization, or any other role focused on data, AI, or machine learning.** There is no longer a title-based exclusion list for this track -- the only differences from the working-student track are full-time vs. Werkstudent/internship employment type, and the experience floor. **Do NOT filter on language or German requirements at all for this track** -- collect and apply to listings regardless of whether German is required at any level (fluent/native/conversational) or whether the posting itself is written in German, as long as the role fits the scope and junior-only rule below. The working-student track has no German filter either (German is C1 since 2026-11-29).
+
+**Only look for positions posted in the last 48 hours (2 days)** -- on LinkedIn use the date-posted filter set to 2 days (`f_TPR=r172800`), and on other job boards (Indeed, StepStone, Xing, Google Jobs, company career pages) use their "last 2 days" filter where available, or manually skip anything you can confirm is older than 2 days if no exact filter exists. Skip anything older. Be VERY VERY VERY COMPREHENSIVE AND DON'T MISS ANY POSTING from the last 2 days. Add your findings to `full time applications/positions.md` and follow the same format as the working-student tracker (tables per company, plus Need Verification/Skipped/Manual Application Required block-sections), using `FT`-prefixed IDs (`FT1`, `FT2`, ...) continuing from the highest existing `FT` number in the file. **Seniority (updated 2026-09-25 -- purely junior roles only):** the candidate's ~2.5 years were all student positions (working student/thesis/TA/internships) and do not count as professional experience. Only collect roles whose posting shows they are junior (Junior/Graduate/Trainee/Entry-level title, LinkedIn "Entry level" tag, or "erste Berufserfahrung"/"first experience"/"Berufseinsteiger" wording). Exclude anything asking for multiple/several years ("mehrjährige", "mehrere Jahre", "several years"), any explicit 2+ years (or 1+ year post-degree), "Mid-Senior level" tags, senior/lead titles, and neutral titles with no junior signal. Read each posting's description before adding it. See `JOB_APPLICATION_AGENT.md` "Full-Time Track -- Roles I Am Looking For" for the full rule. Be comprehensive but realistic.
+
+**Also re-check companies already in `full time applications/applied.md`** for any newly posted roles in this window that match this track's narrower scope -- a company isn't "done" just because we applied there before. The only thing to avoid is applying to the exact same listing twice -- cross-reference each specific listing against `full time applications/applied.md` before adding it, not the company as a whole. Look across all kinds of companies (consulting, fintech, enterprise, startups, corporates, media, etc.), not just tech-native ones. Use multiple agents if needed. Stick to the ATS-specific and search-methodology instructions in `JOB_APPLICATION_AGENT.md` (the search sources/methodology are shared across both tracks -- only the role scope and target file differ).
+
+**Finish by running the mandatory final duplicate sweep**, scoped to the full-time track only: company first, then position name, cross-checked against `full time applications/applied.md`, `full time applications/needs_manual_email.md`, and `full time applications/positions.md`'s own Need Verification/Skipped/Manual Application Required sections. Report how many duplicates were found and removed, out of the current full-time `applied.md` total. @"full time applications/positions.md" @notes.md @"full time applications/applied.md" @"full time applications/needs_manual_email.md" @JOB_APPLICATION_AGENT.md
+
+---
+
+## 2G. Search for Full-Time Positions -- Last 24 Hours
+
+Same as Sections 2E/2F, but with the narrowest date window (24 hours), for daily runs that catch the freshest postings. **This is the full-time track's own search -- it writes ONLY to `full time applications/positions.md`, never to the working-student track's positions.md, and vice versa.** Search for full-time positions in Germany that suit my profile (purely junior/entry-level roles only -- see the Seniority rule below). **As of 2026-09-16, this track's role scope matches the working-student track exactly: Data Analyst, Data Scientist, Data Engineer, Data Specialist, AI Engineer, ML Engineer, Generative AI Engineer, Data Analytics, Data Visualization, or any other role focused on data, AI, or machine learning.** There is no longer a title-based exclusion list for this track -- the only differences from the working-student track are full-time vs. Werkstudent/internship employment type, and the experience floor. **Do NOT filter on language or German requirements at all for this track** -- collect and apply to listings regardless of whether German is required at any level (fluent/native/conversational) or whether the posting itself is written in German, as long as the role fits the scope and junior-only rule below. The working-student track has no German filter either (German is C1 since 2026-11-29).
+
+**Only look for positions posted in the last 24 hours (1 day)** -- on LinkedIn use the date-posted filter set to 24 hours (`f_TPR=r86400`), on Indeed use `fromage=1`, on StepStone use `ag=age_1`, on Xing use `sincePeriod=LAST_24_HOURS`, and on other sources (Google Jobs, company career pages) use their "last 24 hours" filter where available, or manually skip anything you can confirm is older than 24 hours if no exact filter exists. Skip anything older. Be VERY VERY VERY COMPREHENSIVE AND DON'T MISS ANY POSTING from the last 24 hours. Add your findings to `full time applications/positions.md` and follow the same format as the working-student tracker (tables per company, plus Need Verification/Skipped/Manual Application Required block-sections), using `FT`-prefixed IDs (`FT1`, `FT2`, ...) continuing from the highest existing `FT` number in the file. **Seniority (updated 2026-09-25 -- purely junior roles only):** the candidate's ~2.5 years were all student positions (working student/thesis/TA/internships) and do not count as professional experience. Only collect roles whose posting shows they are junior (Junior/Graduate/Trainee/Entry-level title, LinkedIn "Entry level" tag, or "erste Berufserfahrung"/"first experience"/"Berufseinsteiger" wording). Exclude anything asking for multiple/several years ("mehrjährige", "mehrere Jahre", "several years"), any explicit 2+ years (or 1+ year post-degree), "Mid-Senior level" tags, senior/lead titles, and neutral titles with no junior signal. Read each posting's description before adding it. See `JOB_APPLICATION_AGENT.md` "Full-Time Track -- Roles I Am Looking For" for the full rule. Be comprehensive but realistic.
+
+**Also re-check companies already in `full time applications/applied.md`** for any newly posted roles in this window that match this track's narrower scope -- a company isn't "done" just because we applied there before. The only thing to avoid is applying to the exact same listing twice -- cross-reference each specific listing against `full time applications/applied.md` before adding it, not the company as a whole. Look across all kinds of companies (consulting, fintech, enterprise, startups, corporates, media, etc.), not just tech-native ones. Use multiple agents if needed. Stick to the ATS-specific and search-methodology instructions in `JOB_APPLICATION_AGENT.md` (the search sources/methodology are shared across both tracks -- only the role scope and target file differ).
+
+**Finish by running the mandatory final duplicate sweep**, scoped to the full-time track only: company first, then position name, cross-checked against `full time applications/applied.md`, `full time applications/needs_manual_email.md`, and `full time applications/positions.md`'s own Need Verification/Skipped/Manual Application Required sections. Report how many duplicates were found and removed, out of the current full-time `applied.md` total. @"full time applications/positions.md" @notes.md @"full time applications/applied.md" @"full time applications/needs_manual_email.md" @JOB_APPLICATION_AGENT.md
+
+---
+
+## 2H. Search for Full-Time Positions -- Last 5 Days
+
+Same as Section 2E, but with a slightly wider date window (5 days), for catching up after a few days without a run. **This is the full-time track's own search -- it writes ONLY to `full time applications/positions.md`, never to the working-student track's positions.md, and vice versa.** Search for full-time positions in Germany that suit my profile (purely junior/entry-level roles only -- see the Seniority rule below). **As of 2026-09-16, this track's role scope matches the working-student track exactly: Data Analyst, Data Scientist, Data Engineer, Data Specialist, AI Engineer, ML Engineer, Generative AI Engineer, Data Analytics, Data Visualization, or any other role focused on data, AI, or machine learning.** There is no longer a title-based exclusion list for this track -- the only differences from the working-student track are full-time vs. Werkstudent/internship employment type, and the experience floor. **Do NOT filter on language or German requirements at all for this track** -- collect and apply to listings regardless of whether German is required at any level (fluent/native/conversational) or whether the posting itself is written in German, as long as the role fits the scope and junior-only rule below. The working-student track has no German filter either (German is C1 since 2026-11-29).
+
+**Only look for positions posted in the last 120 hours (5 days)** -- on LinkedIn use the date-posted filter set to 5 days (`f_TPR=r432000`), on Indeed use `fromage=5`, and on other sources (StepStone, Xing, Google Jobs, company career pages) use their "last 7 days" filter where no exact 5-day option exists and manually skip anything you can confirm is older than 5 days. Skip anything older. Be VERY VERY VERY COMPREHENSIVE AND DON'T MISS ANY POSTING from the last 5 days. Add your findings to `full time applications/positions.md` and follow the same format as the working-student tracker (tables per company, plus Need Verification/Skipped/Manual Application Required block-sections), using `FT`-prefixed IDs (`FT1`, `FT2`, ...) continuing from the highest existing `FT` number in the file. **Seniority (updated 2026-09-25 -- purely junior roles only):** the candidate's ~2.5 years were all student positions (working student/thesis/TA/internships) and do not count as professional experience. Only collect roles whose posting shows they are junior (Junior/Graduate/Trainee/Entry-level title, LinkedIn "Entry level" tag, or "erste Berufserfahrung"/"first experience"/"Berufseinsteiger" wording). Exclude anything asking for multiple/several years ("mehrjährige", "mehrere Jahre", "several years"), any explicit 2+ years (or 1+ year post-degree), "Mid-Senior level" tags, senior/lead titles, and neutral titles with no junior signal. Read each posting's description before adding it. See `JOB_APPLICATION_AGENT.md` "Full-Time Track -- Roles I Am Looking For" for the full rule. Be comprehensive but realistic.
+
+**Also re-check companies already in `full time applications/applied.md`** for any newly posted roles in this window that match this track's narrower scope -- a company isn't "done" just because we applied there before. The only thing to avoid is applying to the exact same listing twice -- cross-reference each specific listing against `full time applications/applied.md` before adding it, not the company as a whole. Look across all kinds of companies (consulting, fintech, enterprise, startups, corporates, media, etc.), not just tech-native ones. Use multiple agents if needed. Stick to the ATS-specific and search-methodology instructions in `JOB_APPLICATION_AGENT.md` (the search sources/methodology are shared across both tracks -- only the role scope and target file differ).
+
+**Finish by running the mandatory final duplicate sweep**, scoped to the full-time track only: company first, then position name, cross-checked against `full time applications/applied.md`, `full time applications/needs_manual_email.md`, and `full time applications/positions.md`'s own Need Verification/Skipped/Manual Application Required sections. Report how many duplicates were found and removed, out of the current full-time `applied.md` total. @"full time applications/positions.md" @notes.md @"full time applications/applied.md" @"full time applications/needs_manual_email.md" @JOB_APPLICATION_AGENT.md
+
+---
+
+## 2I. Search for Full-Time Positions -- Last 4 Days
+
+Same as Section 2E, but with a slightly wider date window (4 days), for catching up after a few days without a run. **This is the full-time track's own search -- it writes ONLY to `full time applications/positions.md`, never to the working-student track's positions.md, and vice versa.** Search for full-time positions in Germany that suit my profile (purely junior/entry-level roles only -- see the Seniority rule below). **As of 2026-09-16, this track's role scope matches the working-student track exactly: Data Analyst, Data Scientist, Data Engineer, Data Specialist, AI Engineer, ML Engineer, Generative AI Engineer, Data Analytics, Data Visualization, or any other role focused on data, AI, or machine learning.** There is no longer a title-based exclusion list for this track -- the only differences from the working-student track are full-time vs. Werkstudent/internship employment type, and the experience floor. **Do NOT filter on language or German requirements at all for this track** -- collect and apply to listings regardless of whether German is required at any level (fluent/native/conversational) or whether the posting itself is written in German, as long as the role fits the scope and junior-only rule below. The working-student track has no German filter either (German is C1 since 2026-11-29).
+
+**Only look for positions posted in the last 96 hours (4 days)** -- on LinkedIn use the date-posted filter set to 4 days (`f_TPR=r345600`), on Indeed use `fromage=4`, and on other sources (StepStone, Xing, Google Jobs, company career pages) use their "last 7 days" filter where no exact 4-day option exists and manually skip anything you can confirm is older than 4 days. Skip anything older. Be VERY VERY VERY COMPREHENSIVE AND DON'T MISS ANY POSTING from the last 4 days. Add your findings to `full time applications/positions.md` and follow the same format as the working-student tracker (tables per company, plus Need Verification/Skipped/Manual Application Required block-sections), using `FT`-prefixed IDs (`FT1`, `FT2`, ...) continuing from the highest existing `FT` number in the file. **Seniority (updated 2026-09-25 -- purely junior roles only):** the candidate's ~2.5 years were all student positions (working student/thesis/TA/internships) and do not count as professional experience. Only collect roles whose posting shows they are junior (Junior/Graduate/Trainee/Entry-level title, LinkedIn "Entry level" tag, or "erste Berufserfahrung"/"first experience"/"Berufseinsteiger" wording). Exclude anything asking for multiple/several years ("mehrjährige", "mehrere Jahre", "several years"), any explicit 2+ years (or 1+ year post-degree), "Mid-Senior level" tags, senior/lead titles, and neutral titles with no junior signal. Read each posting's description before adding it. See `JOB_APPLICATION_AGENT.md` "Full-Time Track -- Roles I Am Looking For" for the full rule. Be comprehensive but realistic.
+
+**Also re-check companies already in `full time applications/applied.md`** for any newly posted roles in this window that match this track's narrower scope -- a company isn't "done" just because we applied there before. The only thing to avoid is applying to the exact same listing twice -- cross-reference each specific listing against `full time applications/applied.md` before adding it, not the company as a whole. Look across all kinds of companies (consulting, fintech, enterprise, startups, corporates, media, etc.), not just tech-native ones. Use multiple agents if needed. Stick to the ATS-specific and search-methodology instructions in `JOB_APPLICATION_AGENT.md` (the search sources/methodology are shared across both tracks -- only the role scope and target file differ).
+
+**Finish by running the mandatory final duplicate sweep**, scoped to the full-time track only: company first, then position name, cross-checked against `full time applications/applied.md`, `full time applications/needs_manual_email.md`, and `full time applications/positions.md`'s own Need Verification/Skipped/Manual Application Required sections. Report how many duplicates were found and removed, out of the current full-time `applied.md` total. @"full time applications/positions.md" @notes.md @"full time applications/applied.md" @"full time applications/needs_manual_email.md" @JOB_APPLICATION_AGENT.md
+
+---
+
+## 3. Apply to Positions -- Single Session (Interactive)
+
+Use this when you're at the computer and can handle any issues that come up:
+
+```
+@applications/JOB_APPLICATION_AGENT.md Let's continue applying for positions in `working student applications/positions.md` top to bottom. For each position, fill out the application form. If you encounter questions you don't know the answer to, stop and ask me. Keep track in `working student applications/applied.md`. Before submitting, ALWAYS revise all entries. For open-ended answers: never verbose, never bootlicker, straightforward, concise, to the point. Read our publications and projects from the resume for context. If you face a problem or I give instructions, modify `JOB_APPLICATION_AGENT.md` so the agent doesn't repeat mistakes. Skip jobs needing email verification -- put them under "Need Verification" in `working student applications/positions.md`. @../resume/cv_4.tex @"working student applications/positions.md" @"working student applications/applied.md"
+```
+
+---
+
+## 3B. Send Email-Only Applications (needs_manual_email.md)
+
+Claude sends these itself from the candidate's email (from `profile/candidate.md`), with the attachments included (set up and first run 2026-10-24). Use this whenever a track's `needs_manual_email.md` has entries.
+
+**Check every entry before sending (the candidate's rule, 2026-11-20, JOB_APPLICATION_AGENT.md rule 9ab):** only send an entry if the posting itself tells applicants to apply by email and has no web form. If the company has a portal, even a broken one, don't send. Move the entry back to Need Verification with the blocker. HR at Allianz, AXA, Emerson and ecotel have refused emailed applications and asked for the portal.
+
+```
+@applications/JOB_APPLICATION_AGENT.md Send every entry in `full time applications/needs_manual_email.md` (and `working student applications/needs_manual_email.md` if it has any) as an email application. Per entry: (1) search applied.md for the company + title first and skip duplicates; (2) open the posting (Playwright works for StepStone/Xing/LinkedIn when WebFetch is blocked; old batch-worker logs in scripts/.work/<track>/archive/ also hold notes) and read the tasks, requirements and the exact apply email/subject/documents; (3) write a tailored cover letter from cover_letters/cover_letter_template.tex (claims only from ../resume/cv_4.tex, salutation "Dear Hiring Manager from <Company>,", English) and build it with cover_letters/build_cover_letter.sh; (4) save a short email body (2 short paragraphs + sign-off with phone/email/LinkedIn) as cover_letters/<Company>_<ID>_<Role>_email.txt, then invoke the humanizer skill (`humanizer:humanizer` via the Skill tool, every email, not a grep or a from-memory pass; the candidate's rule since 2026-11-14) on it in file mode before sending: no em/en dashes, no 'not X but Y', no triads or stock AI words, and keep every fact unchanged; (5) use the subject the posting asks for, otherwise "Application: <exact role title> - the candidate"; (6) attach the documents the track requires (full-time: resume + cover letter + Magna reference letter, never transcript/enrollment certificate) straight from documents/ and cover_letters/; (7) send with scripts/send_email.py (do a --dry-run first); (8) right after each send, move the entry to that track's applied.md (Platform "email", status "Submitted (#ID, emailed to <address> by Claude via send_email.py with <documents>)") and delete it from needs_manual_email.md; (9) when all are sent, search Gmail (MCP) for `from:mailer-daemon newer_than:1d`, and for any bounce fix the address (e.g. the same organisation's working mailbox) and resend, or put the entry back in needs_manual_email.md with the bounce reason; (10) run scripts/update-counters.sh (--fulltime for that track). @"full time applications/needs_manual_email.md" @../resume/cv_4.tex
+```
+
+Sending a single email by hand:
 
 ```bash
-cd applications
-
-./scripts/batch-apply.sh --dry-run                     # preview the queue
-./scripts/batch-apply.sh --max 10 --parallel 3         # 10 positions, 3 at a time
-./scripts/batch-apply.sh --ats greenhouse --parallel 4 # only one ATS
-./scripts/batch-apply.sh --parallel 3 --headless       # no visible browser windows
-./scripts/batch-apply.sh --max 5 --parallel 2 --fulltime
+# From applications/ (set PYTHONIOENCODING=utf-8 so umlauts/dashes print correctly in the log):
+PYTHONIOENCODING=utf-8 python scripts/send_email.py \
+  --to hr@example.com \
+  --subject "Application: Data Analyst (m/w/d) - the candidate" \
+  --body-file cover_letters/Example_FT123_DataAnalyst_email.txt \
+  --attach documents/houssem_ouerdiane_resume.pdf \
+  --attach cover_letters/Example_FT123_DataAnalyst.pdf \
+  --attach documents/houssem_ouerdiane_reference_magna.pdf \
+  --dry-run        # remove to actually send; also supports --cc / --bcc
 ```
 
-| Option | Default | Meaning |
-|--------|---------|---------|
-| `--parallel N` | 3 | Workers running at once |
-| `--max M` | all | Maximum positions to process |
-| `--ats TYPE` | all | `workday`, `greenhouse`, `ashby`, `lever`, `other` |
-| `--model MODEL` | sonnet | `haiku`, `sonnet`, `opus` |
-| `--effort LEVEL` | medium | `low`, `medium`, `high`, `max` |
-| `--headless` | off | Hide browser windows |
-| `--worker-timeout SEC` | 900 | Kill a hung worker after this long |
-| `--fulltime` | off | Use the full-time track |
-| `--dry-run` | off | Show the queue without launching workers |
-
-If Claude's usage limit is hit mid-run, no new workers start, running ones finish, and completed results are still
-merged.
-
-### Recommended parallelism
-
-| ATS | `--parallel` | Notes |
-|-----|--------------|-------|
-| Greenhouse | 4 | Fastest, single-page forms |
-| Ashby / Lever | 3-4 | Fast, simple forms |
-| Workday | 2 | Multi-step, one account per company tenant |
-| Other / custom | 1-2 | Varies widely |
-
-Model choice: `haiku` for simple single-page forms, `sonnet` for most forms, `opus` for complex multi-step flows.
+How it works and what to do if it breaks:
+- `send_email.py` sends through Gmail's mail server (smtp.gmail.com) using a Gmail **App Password** stored encrypted as `gmail_app` in `../secrets/secrets.json` (read with `secrets/get-secret.ps1`, replaced with `secrets/set-secret.ps1 -Name gmail_app`). Attachments are read from disk, 25 MB total max, and sent mail shows up in Gmail's Sent folder.
+- Login error 535 means the App Password was revoked (this happens when the Google password changes). Create a new one at https://myaccount.google.com/apppasswords and store it with `set-secret.ps1`.
+- Don't use the Gmail MCP connector to send attachments: it needs each file typed out inline as base64 (a CV is about 165,000 characters), which isn't reliable. Use the MCP only to search, read, and check for bounces.
+- A bounce (`550 ... Recipient address rejected`) means the posting's address doesn't exist. This happened on 2026-10-24 with FT559 (`jobs@iris-institut.de`); the same institute's `jobs@iris-institut.info` worked.
 
 ---
 
-## 5. Maintenance Scripts
+## 4. Batch Apply -- Parallel Workers (Hands-Off)
+
+This is the fastest way to apply. Launches multiple `claude -p` workers in parallel, each handling one application independently.
+
+### Quick Start
 
 ```bash
-./scripts/check-listings.sh                 # remove dead listings from positions.md
-./scripts/check-listings.sh --dry-run       # report only
-./scripts/check-listings.sh --ats workday   # one ATS only
-./scripts/update-counters.sh                # refresh the Counts line
-./scripts/update-counters.sh --fulltime
-../resume/build.sh                          # rebuild the CV and refresh documents/resume*.pdf
+# From the applications/ directory:
+
+# Preview what will be applied to (no workers launched):
+./scripts/batch-apply.sh --dry-run
+
+# Apply to 10 positions, 3 workers in parallel:
+./scripts/batch-apply.sh --max 10 --parallel 3
+
+# Apply to all Greenhouse positions (fastest ATS):
+./scripts/batch-apply.sh --ats greenhouse --parallel 4
+
+# Apply to all Workday positions:
+./scripts/batch-apply.sh --ats workday --parallel 2
+
+# Apply to everything, 5 workers:
+./scripts/batch-apply.sh --parallel 5
 ```
+
+Results are auto-merged into `working student applications/applied.md` and removed from `working student applications/positions.md` when the batch finishes. No extra steps needed.
+
+Each worker's browser window is **visible on screen by default** so you can watch it apply. Pass `--headless` if you want to run without visible windows (e.g. overnight/unattended, or many parallel workers cluttering your screen):
+
+```bash
+./scripts/batch-apply.sh --max 10 --parallel 3 --headless
+```
+
+### Full-Time Track
+
+Pass `--fulltime` to point the whole batch at the full-time track instead -- `full time applications/positions.md`/`applied.md`/`needs_manual_email.md` instead of the working-student track's files, `FT`-prefixed IDs, and each worker is told to frame the application as a full-time entry-level Data Analyst/Analytics/Visualization candidate (never Data Scientist, Data Engineer, or AI/ML/GenAI Engineer) rather than as a working student:
+
+```bash
+# Preview the full-time queue:
+./scripts/batch-apply.sh --dry-run --fulltime
+
+# Apply to 5 full-time positions, 1 worker at a time:
+./scripts/batch-apply.sh --max 5 --parallel 1 --fulltime
+
+# Combine with the other flags as usual:
+./scripts/batch-apply.sh --max 10 --parallel 3 --ats greenhouse --fulltime
+```
+
+`--fulltime` also gets passed through automatically to the `update-counters.sh` calls this script makes for you, and each track keeps its own scratch/log directory under `scripts/.work/`, so a full-time batch and a working-student batch can safely be run without interfering with each other's in-flight state (just don't launch both to point at the same worker browser profile at once -- run them one after another, or in two separate terminals if truly concurrent).
+
+### Model and Effort
+
+Each worker defaults to **Sonnet** with **medium** effort. Override per batch:
+
+```bash
+# Use Opus for tricky multi-step forms (Workday):
+./scripts/batch-apply.sh --model opus --effort high --ats workday --parallel 2
+
+# Use Haiku for simple single-page forms (cheapest/fastest):
+./scripts/batch-apply.sh --model haiku --effort low --ats greenhouse --parallel 5
+
+# Default (Sonnet, medium effort):
+./scripts/batch-apply.sh --ats ashby --parallel 3
+```
+
+| Model | Best for | Cost |
+|-------|----------|------|
+| `haiku` | Simple forms (Greenhouse, Lever) | Cheapest |
+| `sonnet` | Most forms (default) | Balanced |
+| `opus` | Complex multi-step forms (Workday, Eightfold) | Most expensive |
+
+### Check for Dead Listings First
+
+Before batch applying, remove dead listings automatically:
+
+```bash
+# Check all URLs (auto-removes dead ones from working student applications/positions.md):
+./scripts/check-listings.sh
+
+# Check only Greenhouse listings:
+./scripts/check-listings.sh --ats greenhouse
+
+# Preview without removing:
+./scripts/check-listings.sh --dry-run
+
+# Same, but for the full-time track's positions.md:
+./scripts/check-listings.sh --fulltime
+```
+
+### Recommended Parallelism by ATS
+
+| ATS | Recommended --parallel | Notes |
+|-----|----------------------|-------|
+| Greenhouse | 4 | Fastest. Single-page forms, standardized. |
+| Ashby | 3-4 | Fast. Similar to Greenhouse. |
+| Lever | 3-4 | Fast. Simple forms. |
+| Workday | 2 | Slower. Multi-step forms, account login required. Different instances have different fields. |
+| Other (Sanofi, GSK, Eightfold, custom) | 1-2 | Varies widely. May need manual intervention. |
+
+### ATS-Specific Notes
+
+**Workday instances are NOT interchangeable.** Each company (BMS, MSD, Pfizer, Roche, Tempus, Verily, Lilly, etc.) runs its own Workday instance with:
+- Separate accounts (different email/password per instance)
+- Different "How Did You Hear" dropdown options
+- Different application questions
+- Different EEO/voluntary disclosure fields
+- Different "Use My Last Application" behavior
+
+Already-created accounts are documented in `JOB_APPLICATION_AGENT.md` under "Workday Speed Guide".
+
+**Greenhouse** forms are most consistent across companies. The main variance is custom questions per role.
+
+**Ashby** forms vary more (OpenAI vs Benchling vs Mindpeak have different custom questions, radio patterns, etc.).
+
+
+---
+
+**Sections 5-7 (Overnight/Unattended apply, LinkedIn Easy Apply Mass Apply, LinkedIn Job Scraper) are archived** in `applications/misc/unused_usage_workflows.md` -- the candidate doesn't run these currently. They're kept there verbatim in case he wants to revive one later.

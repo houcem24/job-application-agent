@@ -37,6 +37,21 @@ fi
 
 BASE="${TEX_FILE%.tex}"
 
+# Repair LaTeX line breaks that lost one backslash when a worker rewrote the
+# file (e.g. "}\[2pt]" or a line ending in a single "\"). Left as-is, "\[" opens
+# display math and swallows the address header (58 letters were sent this way,
+# found 2026-10-15).
+python -I - "$TEX_FILE" <<'PYEOF'
+import re, sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+fixed = re.sub(r"(?<!\\)\\\[2pt\]", r"\\\\[2pt]", s)
+fixed = re.sub(r"(?<!\\)\\(\r?)$", r"\\\\\1", fixed, flags=re.M)
+if fixed != s:
+    open(p, "w", encoding="utf-8", newline="").write(fixed)
+    print("Repaired single-backslash line breaks in " + p)
+PYEOF
+
 if [[ "$PLAIN_FLAG" == "--plain" ]]; then
   touch "$BASE.plain"
   echo "Building cover letter (plain, no active content): $BASE.pdf"

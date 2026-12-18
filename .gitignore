@@ -1,38 +1,83 @@
-# Personal data -- never commit
+# =====================================================================
+# Personal data -- never commit. Each file below has a tracked template
+# (*.example.* / *.template.md); applications/scripts/setup.sh creates
+# the missing ones.
+# =====================================================================
+
+# Agent memory and candidate profile
+CLAUDE.local.md
 profile/candidate.md
+
+# Official documents and upload copies
+paper_work/
 applications/documents/*
 !applications/documents/README.md
-applications/reports/*
-!applications/reports/.gitkeep
-applications/full time applications/manual_email_ready/*
-!applications/full time applications/manual_email_ready/.gitkeep
 
-# Generated cover letters (template and build script stay tracked)
+# Secrets (DPAPI-encrypted, but still personal)
+secrets/secrets.json
+secrets/*.bak
+
+# CV source and outputs (contain contact details; example: resume/cv_example.tex)
+resume/cv_4.tex
+resume/cv_4_clean.tex
+resume/cv_de.tex
+resume/make_cv_de.py
+resume/*.pdf
+resume_examples/
+
+# Trackers, notes, answers (templates stay tracked)
+applications/working student applications/*
+!applications/working student applications/*.template.md
+applications/full time applications/*
+!applications/full time applications/*.template.md
+applications/notes.md
+applications/answers/*
+!applications/answers/*.template.md
+
+# Generated cover letters (template, header example and build script stay tracked)
 applications/cover_letters/*
 !applications/cover_letters/cover_letter_template.tex
+!applications/cover_letters/candidate_header.example.tex
 !applications/cover_letters/build_cover_letter.sh
+
+# Reports, archives, one-off files
+applications/reports/*
+!applications/reports/.gitkeep
+applications/misc/
+applications/*.pdf
+applications/*.zip
 
 # Runtime / tool output
 applications/scripts/.work/
 applications/scripts/linkedin_search/*.json
 applications/scripts/linkedin_search/*.txt
 .playwright-mcp/
+applications/.playwright-mcp/
 .claude/settings.local.json
+applications/.claude/
+website/
 __pycache__/
+*.pyc
 
 # LaTeX build artifacts
 *.aux
 *.log
 *.out
 *.toc
+*.lof
+*.lot
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+*.bbl
+*.blg
+*.nav
+*.snm
+*.vrb
+*.dvi
 *.plain
 
 # OS
 .DS_Store
 Thumbs.db
-
-# Compiled CV (contains contact details; build locally with resume/build.sh)
-resume/*.pdf
+desktop.ini
