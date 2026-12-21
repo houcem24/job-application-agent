@@ -49,7 +49,7 @@ import re, sys
 
 filepath, ats_filter, max_count = sys.argv[1], sys.argv[2], int(sys.argv[3])
 
-with open(filepath) as f:
+with open(filepath, encoding="utf-8") as f:
     lines = f.readlines()
 
 count = 0

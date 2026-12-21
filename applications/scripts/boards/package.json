@@ -1,0 +1,7 @@
+{
+  "name": "job-boards",
+  "private": true,
+  "description": "StepStone + Indeed search through a dedicated, signed-in Chrome profile (independent of the Playwright MCP browser)",
+  "scripts": { "status": "node boards.js status" },
+  "dependencies": { "playwright": "^1.57.0" }
+}

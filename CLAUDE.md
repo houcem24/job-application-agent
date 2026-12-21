@@ -50,6 +50,8 @@ Also gitignored, no template: `paper_work/`, `applications/documents/*`, generat
   `applications/documents/` afterwards.
 - **Search / apply / triage:** follow `applications/USAGE.md`.
 - **Batch apply:** `applications/scripts/batch-apply.sh --parallel N` (add `--fulltime` for the full-time track).
+- **Search StepStone + Indeed:** `node applications/scripts/boards/boards.js status`, then `search --track ft|ws --hours N
+  --out DIR` (its own signed-in Chrome profile; run `npm install` in `applications/scripts/boards/` once).
 - **Check dead listings:** `applications/scripts/check-listings.sh` (`--fulltime` for the full-time track).
 - **Email-only applications:** `applications/scripts/send_email.py` (Gmail SMTP with attachments, USAGE.md 3B).
 

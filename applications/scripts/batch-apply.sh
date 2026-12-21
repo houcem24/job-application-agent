@@ -438,9 +438,10 @@ mkdir -p "$WORK_DIR" "$LOG_DIR" "$WORKERS_DIR"
 extract_positions() {
   python3 - "$POSITIONS_FILE" <<'PYEOF'
 import re, sys
+sys.stdout.reconfigure(encoding="utf-8")
 
 filepath = sys.argv[1]
-with open(filepath, "r") as f:
+with open(filepath, "r", encoding="utf-8") as f:
     lines = f.readlines()
 
 current_section = ""
