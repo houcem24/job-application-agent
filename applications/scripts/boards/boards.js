@@ -205,7 +205,13 @@ async function stepstoneReady(page) {
 async function stepstonePage(page, term, ag, n) {
   const slug = term.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const url = `/jobs/${encodeURIComponent(slug)}?sort=2${ag ? '&ag=' + ag : ''}&page=${n}`;
-  const html = await page.evaluate(async u => { const r = await fetch(u, { credentials: 'include' }); return r.status + '\n' + await r.text(); }, url);
+  // A single transient network error ("Failed to fetch") used to abort a 45-minute run and lose every card;
+  // retry it a few times with a growing pause before giving up.
+  let html;
+  for (let t = 1; ; t++) {
+    try { html = await page.evaluate(async u => { const r = await fetch(u, { credentials: 'include' }); return r.status + '\n' + await r.text(); }, url); break; }
+    catch (e) { if (t >= 4 || !/Failed to fetch|NetworkError|net::/i.test(e.message)) throw e; log(`StepStone fetch failed (${term} p${n}), retry ${t}/3`); await sleep(5000 * t); }
+  }
   const status = +html.slice(0, html.indexOf('\n'));
   if (status === 403 || BLOCKED_RE.test(html.slice(0, 3000))) throw new BoardError(5, 'StepStone started answering 403 Access Denied mid-run; stopped to avoid extending the block');
   const m = html.match(/window\.__PRELOADED_STATE__\["app-unifiedResultlist"\]\s*=\s*(\{[\s\S]*?\});\s*\n/);
@@ -338,8 +344,9 @@ async function login(page) {
   fs.rmSync(CODE_FILE, { force: true });
   const input = page.locator('input[autocomplete="one-time-code"], input[name*="code" i], input[inputmode="numeric"]').first();
   await input.fill(code);
-  const submit = page.locator('button[type=submit]').first();
-  if (await submit.count()) await submit.click();
+  // The code page's "Anmelden" button is not type=submit (found 2026-12-23), so match it by name too.
+  const submit = page.locator('button[type=submit]').or(page.getByRole('button', { name: /^(Anmelden|Sign in|Weiter|Continue)$/i })).first();
+  if (await submit.count()) await submit.click(); else await input.press('Enter');
   await jitter(6000, 7000);
   const later = page.getByText(/^(Später|Nicht jetzt|Not now|Überspringen|Skip)$/i).first();
   if (await later.count()) { await later.click(); await jitter(3000, 4000); } // passkey prompt

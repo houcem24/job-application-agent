@@ -20,5 +20,5 @@ Anywhere in Germany, remote or on-site.
 
 ## Personal Rules
 
-- `paper_work/` holds official documents: never modify.
+- `applications/documents/` is the only documents folder and holds the originals: never edit or delete a file there unless asked; outdated versions go to `applications/misc/archiv/` and are never uploaded.
 - After rebuilding the CV, copy the PDF into `applications/documents/`.

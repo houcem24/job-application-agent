@@ -117,15 +117,14 @@ If a form needs a direct contact that is not listed here, ask the candidate -- n
 
 ## Documents
 
-All upload copies live in `applications/documents/` (see the README there); originals can live in `paper_work/`
-(gitignored). Rules for when each one is attached are in `applications/JOB_APPLICATION_AGENT.md`, Key Files. Record the
+All documents live in `applications/documents/` (gitignored; see the README there), outdated versions in `applications/misc/archiv/`. Rules for when each one is attached are in `applications/JOB_APPLICATION_AGENT.md`, Key Files. Record the
 personal facts the agent needs about each document here:
 
 | Document | Path | Notes |
 |----------|------|-------|
-| Transcript | `applications/documents/houssem_ouerdiane_transcript.pdf` | Current grade average |
+| Transcript | `applications/documents/houssem_ouerdiane_notenspiegel_master.pdf` | Current grade average |
 | Reference letter | `applications/documents/houssem_ouerdiane_reference_magna.pdf` | Who wrote it, period covered |
-| Enrollment certificate | `applications/documents/houssem_ouerdiane_enrollment_certificate.pdf` | Semester it covers; renew each semester |
+| Enrollment certificate | `applications/documents/houssem_ouerdiane_studienverlaufsbescheinigung.pdf` | Semester it covers; renew each semester |
 | Residence/work permit scan | `applications/documents/houssem_ouerdiane_permit_front.jpg`, `..._back.jpg` | Permit type, legal paragraph, validity |
 | School-leaving certificate | `applications/documents/houssem_ouerdiane_baccalaureate.pdf` | Original grade and German-scale conversion |
 | Language certificates | `applications/documents/houssem_ouerdiane_ielts_c1.pdf` | Test, date, score, CEFR level |

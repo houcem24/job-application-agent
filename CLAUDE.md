@@ -39,7 +39,7 @@ Everything that holds personal data is gitignored. Each one has a tracked templa
 | `applications/cover_letters/candidate_header.tex` | `candidate_header.example.tex` |
 | `secrets/secrets.json` | `secrets/secrets.example.json` |
 
-Also gitignored, no template: `paper_work/`, `applications/documents/*`, generated cover letters, `applications/reports/*`,
+Also gitignored, no template: `applications/documents/*`, generated cover letters, `applications/reports/*`,
 `applications/misc/`, `applications/scripts/.work/`, `.playwright-mcp/`, compiled PDFs, `.claude/settings.local.json`.
 
 ## Common Tasks
@@ -64,7 +64,7 @@ Also gitignored, no template: `paper_work/`, `applications/documents/*`, generat
 - **Never commit personal data.** Before any commit, check `git status` / `git diff --cached` for names, emails, phone
   numbers, addresses, passwords and tracker content. Keep personal values in the gitignored files above and refer to
   them from tracked files (e.g. "the standard ATS password from `profile/candidate.md`").
-- `paper_work/` holds official documents: never modify.
+- `applications/documents/` is the only documents folder and holds the originals: never edit or delete a file there unless asked; outdated versions go to `applications/misc/archiv/` and are never uploaded.
 
 ## Environment Notes
 

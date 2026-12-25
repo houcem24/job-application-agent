@@ -362,7 +362,10 @@ merge_result_file() {
       if [[ -n "$log_file" && -s "$log_file" ]]; then
         reason="Worker crashed, status unknown (see worker log)"
       fi
-      move_to_need_verification "?" "${orig_role:-Unknown role}" "$section" "$orig_url" "$reason"
+      # The worker id (e.g. FT990) is in the result file's name; a bare "?" here
+      # left a crashed NXP entry as "#?" in Need Verification (2026-12-24).
+      local crash_id; crash_id=$(basename "$result_file" .md); crash_id="${crash_id#result_}"
+      move_to_need_verification "${crash_id:-?}" "${orig_role:-Unknown role}" "$section" "$orig_url" "$reason"
     fi
     return 0
   fi
@@ -672,7 +675,7 @@ CRITICAL RULES (all from $AGENT_FILE -- re-read it if unsure):
 - Pick answers that MAXIMIZE interview probability
 - Do NOT be verbose in open-ended answers
 - Resume PDF: $APP_DIR/documents/houssem_ouerdiane_resume.pdf
-- Transcript: $APP_DIR/documents/houssem_ouerdiane_transcript.pdf
+- Transcript: $APP_DIR/documents/houssem_ouerdiane_notenspiegel_master.pdf
 - All documents live in $APP_DIR/documents/ -- upload them straight from there. NEVER copy any document into $APP_DIR (or anywhere else), even if a path seems missing; list $APP_DIR/documents/ and report a truly missing file in your result instead.
 - ALWAYS provide a cover letter if the form has a required or optional cover letter / motivation field -- do not skip it just because it's optional. Save a copy to $APP_DIR/cover_letters/.
 - ALWAYS attach the reference letter ($APP_DIR/documents/houssem_ouerdiane_reference_magna.pdf) whenever the form has ANY upload slot beyond the resume alone -- "additional documents", "references", "attachments", "other files", a second file-upload button, etc. This is not optional or situational -- check every form for such a slot and attach it. Only skip if the form truly allows just a single resume upload with no other file field anywhere.
